@@ -123,8 +123,25 @@ python manage.py test
 
 ## استقرار (پروڈاکشن)
 
+### سرویس systemd (شروع خودکار پس از ری‌بروت)
+
 ```bash
-DJANGO_SECRET_KEY="یک-رشته-50-کاراکتری-تصادفی"
+sudo bash deployment/install_systemd.sh
+```
+
+این اسکریپت فایل `/etc/systemd/system/django_health.service` را از مسیر واقعی پروژه می‌سازد
+(کاربر/گروه کاربر فعلی، venv پروژه، پورت 8001 با `gunicorn` روی `0.0.0.0:8001` —
+از هر دو آدرس `127.0.0.1:8001` و `193.151.151.247:8001` قابل دسترس است)،
+سپس `daemon-reload` و `enable --now` را انجام می‌دهد و پیش از شروع، مایگریشن و
+collectstatic را هم اجرا می‌کند.
+
+```bash
+systemctl status django_health.service      # وضعیت سرویس
+journalctl -u django_health.service -f      # لاگ زنده
+sudo systemctl restart django_health.service  # پس از تغییر کد
+```
+
+### متغیرهای محیطی تولید
 DJANGO_DEBUG=0
 DJANGO_ALLOWED_HOSTS="your-domain.com"
 DATABASE_URL="postgres://user:pass@127.0.0.1:5432/health_db"
