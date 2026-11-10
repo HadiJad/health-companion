@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}{{ form_title }} | سلامت‌یار{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-9">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h5 mb-3">{{ form_title }}</h1>
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {% include 'partials/_form_errors.html' with form=form %}
+                    <div class="row g-3">
+                        {% for field in form %}
+                            {% if field.is_hidden %}
+                                {{ field }}
+                            {% else %}
+                                <div class="col-12 {% if field.name != 'location' %}col-md-6{% endif %}">
+                                    {% include 'partials/_form_field.html' with field=field %}
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+
+                    <hr class="mt-4 mb-3">
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                        <h2 class="h6 mb-0">🥗 مواد غذایی و مقدار گرمی</h2>
+                        <button type="button" class="btn btn-sm btn-outline-secondary"
+                                onclick="addFormRow('item-template', 'item-rows', 'items')">+ افزودن ماده</button>
+                    </div>
+
+                    {{ formset.management_form }}
+                    <div id="item-rows" class="mt-2">
+                        {% for f in formset %}
+                        <div class="row gy-2 gx-2 align-items-center mb-2 dynamic-row">
+                            <div class="col-12 col-md-7">{% include 'partials/_form_field.html' with field=f.ingredient %}</div>
+                            <div class="col-8 col-md-3">{% include 'partials/_form_field.html' with field=f.amount_grams %}</div>
+                            <div class="col-4 col-md-2 d-flex justify-content-end">
+                                <button type="button" class="btn btn-outline-danger" onclick="removeFormRow(this)" title="حذف این ماده">🗑️</button>
+                            </div>
+                            <span class="d-none">{{ f.id }}{{ f.DELETE }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <template id="item-template">{{ formset.empty_form }}</template>
+
+                    <div class="d-flex gap-2 mt-3">
+                        <button type="submit" class="btn btn-brand">ذخیره غذا</button>
+                        <a href="{{ cancel_url }}" class="btn btn-outline-secondary">بازگشت</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

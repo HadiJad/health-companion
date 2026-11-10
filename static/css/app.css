@@ -1,0 +1,148 @@
+/* =========================================================
+   سلامت‌یار — استایل اختصاصی پروژه (پالت واحد، بدون CSS پیش‌فرض جنگو)
+   ========================================================= */
+
+/* فونت وزیرمتن — کاملاً لوکال */
+@font-face {
+    font-family: 'Vazirmatn';
+    src: url('../vendor/fonts/Vazirmatn-Regular.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Vazirmatn';
+    src: url('../vendor/fonts/Vazirmatn-Bold.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+:root {
+    --brand: #0d9488;
+    --brand-dark: #0f766e;
+    --brand-light: #ccfbf1;
+    --ink: #1e293b;
+    --ink-soft: #64748b;
+    --surface: #ffffff;
+    --bg: #f4f7f8;
+    --line: #e2e8f0;
+    --water: #3b82f6;
+    --food: #f59e0b;
+    --exercise: #8b5cf6;
+    --sleep: #6366f1;
+    --med: #10b981;
+    --stress: #ef4444;
+    --radius: 16px;
+}
+
+body {
+    font-family: 'Vazirmatn', 'Tahoma', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 0.95rem;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.app-main { width: 100%; max-width: 1100px; margin-inline: auto; padding-top: 1.5rem; flex: 1 0 auto; }
+.app-footer { flex-shrink: 0; background: var(--surface); }
+
+.app-navbar {
+    background: linear-gradient(135deg, #0f172a 0%, #134e4a 100%);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, .25);
+}
+.app-navbar .nav-link { color: #cbd5e1; font-weight: 500; }
+.app-navbar .nav-link:hover, .app-navbar .nav-link.active { color: #ffffff; }
+.app-navbar .brand-name { font-weight: 700; font-size: 1.15rem; letter-spacing: -.2px; }
+.brand-badge {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: var(--brand); display: inline-grid; place-items: center;
+    font-size: 1.05rem; box-shadow: 0 2px 6px rgba(13, 148, 136, .5);
+}
+.btn-nav-profile { background: rgba(255,255,255,.12); color: #f1f5f9; border: none; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.btn-nav-profile:hover { background: rgba(255,255,255,.22); color: #fff; }
+
+/* ---------- کارت‌ها ---------- */
+.card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .05);
+}
+.card-header { background: transparent; border-bottom: 1px solid var(--line); font-weight: 700; }
+
+.section-title { font-weight: 700; font-size: 1.05rem; margin-bottom: .75rem; display: flex; align-items: center; gap: .4rem; }
+.page-title { font-weight: 700; font-size: 1.35rem; }
+.page-subtitle { color: var(--ink-soft); font-size: .9rem; }
+
+/* ---------- کارت آمار داشبورد ---------- */
+.stat-card { height: 100%; }
+.stat-card .card-body { display: flex; flex-direction: column; gap: .35rem; }
+.stat-top { display: flex; align-items: center; justify-content: space-between; }
+.tile-icon {
+    width: 42px; height: 42px; border-radius: 12px;
+    display: grid; place-items: center; font-size: 1.25rem;
+}
+.tile-water { background: #dbeafe; }
+.tile-food { background: #fef3c7; }
+.tile-exercise { background: #ede9fe; }
+.tile-sleep { background: #e0e7ff; }
+.tile-med { background: #d1fae5; }
+.tile-stress { background: #fee2e2; }
+.stat-value { font-weight: 700; font-size: 1.45rem; line-height: 1.2; }
+.stat-unit { font-size: .8rem; color: var(--ink-soft); font-weight: 400; }
+.stat-goal { font-size: .8rem; color: var(--ink-soft); }
+
+.progress { height: 8px; border-radius: 99px; background: #eef2f5; }
+.progress-bar { border-radius: 99px; }
+
+/* نمره سلامت */
+.score-ring {
+    --p: 0;
+    width: 132px; height: 132px; border-radius: 50%;
+    background: conic-gradient(var(--brand) calc(var(--p) * 1%), #e8eef2 0);
+    display: grid; place-items: center; margin-inline: auto;
+}
+.score-ring-inner {
+    width: 102px; height: 102px; border-radius: 50%;
+    background: var(--surface); display: grid; place-items: center; text-align: center;
+}
+.score-ring-value { font-size: 2rem; font-weight: 700; line-height: 1; }
+.score-ring-label { font-size: .75rem; color: var(--ink-soft); }
+
+.score-component { margin-bottom: .65rem; }
+.score-component:last-child { margin-bottom: 0; }
+
+/* ---------- جدول‌ها ---------- */
+.table thead th {
+    font-size: .8rem; color: var(--ink-soft); font-weight: 700;
+    border-bottom: 1px solid var(--line);
+}
+.table td { vertical-align: middle; }
+
+/* ---------- فرم‌ها ---------- */
+.form-label { font-weight: 600; font-size: .85rem; margin-bottom: .25rem; }
+.form-control, .form-select { border-radius: 10px; }
+.card-form-note { font-size: .8rem; color: var(--ink-soft); }
+
+/* ---------- سایر اجزا ---------- */
+.empty-state {
+    text-align: center; color: var(--ink-soft); padding: 2.5rem 1rem;
+    background: var(--surface); border: 1px dashed var(--line); border-radius: var(--radius);
+}
+.chart-card canvas { width: 100% !important; max-height: 260px; }
+.mono-num { font-variant-numeric: tabular-nums; }
+.badge-soft { font-weight: 600; border-radius: 99px; padding: .35em .7em; }
+.badge-water { background: #dbeafe; color: #1d4ed8; }
+.badge-food { background: #fef3c7; color: #92400e; }
+.badge-exercise { background: #ede9fe; color: #6d28d9; }
+.badge-sleep { background: #e0e7ff; color: #4338ca; }
+.badge-med { background: #d1fae5; color: #047857; }
+.badge-stress { background: #fee2e2; color: #b91c1c; }
+
+/* حالت چاپ فایل گزارش */
+@media print {
+    .app-header, .app-footer, .no-print { display: none !important; }
+    body { background: #fff; }
+}

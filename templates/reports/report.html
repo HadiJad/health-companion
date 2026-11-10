@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+
+{% block title %}{{ report_title }} | سلامت‌یار{% endblock %}
+
+{% block content %}
+<h1 class="page-title mb-1">{{ report_title }}</h1>
+<p class="page-subtitle mb-3">فیلترها را اعمال کنید؛ جدول بدون رفرش صفحه به‌روز می‌شود و خروجی CSV هم آماده است.</p>
+{% include 'reports/_panel.html' %}
+{% endblock %}

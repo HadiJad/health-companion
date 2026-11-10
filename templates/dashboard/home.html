@@ -1,0 +1,323 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}داشبورد | سلامت‌یار{% endblock %}
+
+{% block vendor_page_js %}
+<script src="{% static 'vendor/js/chart.umd.min.js' %}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-end justify-content-between flex-wrap gap-2 mb-3">
+    <div>
+        <h1 class="page-title mb-1">سلام، {{ greeting_name }} 👋</h1>
+        <p class="page-subtitle mb-0">امروز: {{ today_jalali }}</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a class="btn btn-sm btn-brand" href="{% url 'tracking:water_create' %}">💧 ثبت آب</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'tracking:food_create' %}">🍲 ثبت غذا</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'tracking:exercise_create' %}">🏃 ثبت ورزش</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- نمره سلامت -->
+    <div class="col-12 col-lg-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-3">
+                <div class="section-title justify-content-between"><span>💠 نمره سلامت امروز</span></div>
+                <div class="score-ring" style="--p: {{ score.total }};">
+                    <div class="score-ring-inner">
+                        <div>
+                            <div class="score-ring-value">{{ score.total }}</div>
+                            <div class="score-ring-label">از ۱۰۰</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    {% for component in score.components %}
+                    <div class="score-component">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span>{{ component.icon }} {{ component.label }}</span>
+                            <span class="text-muted">{{ component.value }}</span>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar bg-{% if component.status == 'ok' %}success{% elif component.status == 'partial' %}warning{% else %}secondary{% endif %}"
+                                 style="width: {% if component.score %}{{ component.score }}{% else %}0{% endif %}%"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- کارت‌های خلاصه امروز -->
+    <div class="col-12 col-lg-8">
+        <div class="row g-3">
+            <div class="col-12 col-md-4">
+                <div class="card stat-card h-100">
+                    <div class="card-body">
+                        <div class="stat-top">
+                            <div class="stat-goal">آب امروز</div>
+                            <div class="tile-icon tile-water" aria-hidden="true">💧</div>
+                        </div>
+                        <div class="stat-value">{{ summary.water_ml }} <span class="stat-unit">میلی‌لیتر</span></div>
+                        <div class="progress" role="progressbar" aria-label="پیشرفت آب">
+                            <div class="progress-bar" style="width: {{ summary.water_pct }}%; background: var(--water)"></div>
+                        </div>
+                        <div class="stat-goal">هدف: {{ summary.water_goal_ml }} میلی‌لیتر</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-4">
+                <div class="card stat-card h-100">
+                    <div class="card-body">
+                        <div class="stat-top">
+                            <div class="stat-goal">کالری امروز</div>
+                            <div class="tile-icon tile-food" aria-hidden="true">🍲</div>
+                        </div>
+                        <div class="stat-value">{{ summary.calories }} <span class="stat-unit">کیلوکالری</span></div>
+                        <div class="progress" role="progressbar" aria-label="پیشرفت کالری">
+                            <div class="progress-bar" style="width: {{ summary.calorie_pct }}%; background: var(--food)"></div>
+                        </div>
+                        <div class="stat-goal">هدف: {{ summary.calorie_goal }} کیلوکالری</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-4">
+                <div class="card stat-card h-100">
+                    <div class="card-body">
+                        <div class="stat-top">
+                            <div class="stat-goal">ورزش امروز</div>
+                            <div class="tile-icon tile-exercise" aria-hidden="true">🏃</div>
+                        </div>
+                        <div class="stat-value">{{ summary.exercise_minutes }} <span class="stat-unit">دقیقه</span></div>
+                        <div class="progress" role="progressbar" aria-label="پیشرفت ورزش">
+                            <div class="progress-bar" style="width: {{ summary.exercise_pct }}%; background: var(--exercise)"></div>
+                        </div>
+                        <div class="stat-goal">هدف: ۳۰ دقیقه</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6">
+                <div class="card stat-card h-100">
+                    <div class="card-body">
+                        <div class="stat-top">
+                            <div class="stat-goal">آخرین خواب</div>
+                            <div class="tile-icon tile-sleep" aria-hidden="true">🌙</div>
+                        </div>
+                        <div class="stat-value">
+                            {% if summary.sleep_hours %}{{ summary.sleep_hours }} <span class="stat-unit">ساعت</span>
+                            {% else %}—{% endif %}
+                        </div>
+                        <div class="progress" role="progressbar" aria-label="خواب ۸ ساعته">
+                            <div class="progress-bar" style="width: {{ summary.sleep_pct }}%; background: var(--sleep)"></div>
+                        </div>
+                        <div class="stat-goal">محدوده سالم: ۷ تا ۹ ساعت</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6">
+                <div class="card stat-card h-100">
+                    <div class="card-body">
+                        <div class="stat-top">
+                            <div class="stat-goal">دارو و مکمل امروز</div>
+                            <div class="tile-icon tile-med" aria-hidden="true">💊</div>
+                        </div>
+                        <div class="stat-value">
+                            {{ summary.meds.taken }} <span class="stat-unit">تا مصرف شد</span>
+                        </div>
+                        <div class="mt-1 d-flex gap-2 flex-wrap">
+                            <span class="badge badge-soft badge-med">در انتظار: {{ summary.meds.pending }}</span>
+                            <span class="badge badge-soft badge-stress">صرف‌نظر: {{ summary.meds.skipped }}</span>
+                        </div>
+                        <a class="btn btn-sm btn-outline-secondary mt-auto" href="{% url 'tracking:supplement_create' %}">+ ثبت دارو</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- نمودارها -->
+<div class="row g-3 mt-1">
+    <div class="col-12 col-lg-6">
+        <div class="card chart-card border-0 shadow-sm">
+            <div class="card-body">
+                <h2 class="section-title">⚖️ روند وزن و BMI — ۳۰ روز اخیر</h2>
+                <canvas id="weight-chart" height="220" aria-label="نمودار وزن"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-6">
+        <div class="card chart-card border-0 shadow-sm">
+            <div class="card-body">
+                <h2 class="section-title">💧 مصرف آب — ۷ روز اخیر</h2>
+                <canvas id="water-chart" height="220" aria-label="نمودار آب"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-6">
+        <div class="card chart-card border-0 shadow-sm">
+            <div class="card-body">
+                <h2 class="section-title">🌙 مدت خواب — ۷ روز اخیر</h2>
+                <canvas id="sleep-chart" height="220" aria-label="نمودار خواب"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-6">
+        <div class="card chart-card border-0 shadow-sm">
+            <div class="card-body">
+                <h2 class="section-title">🏃 دقیقه ورزش — ۷ روز اخیر</h2>
+                <canvas id="exercise-chart" height="220" aria-label="نمودار ورزش"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-6">
+        <div class="card chart-card border-0 shadow-sm">
+            <div class="card-body">
+                <h2 class="section-title">🧠 سطح استرس — ۷ روز اخیر</h2>
+                <canvas id="stress-chart" height="220" aria-label="نمودار استرس"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-6">
+        <div class="card chart-card border-0 shadow-sm">
+            <div class="card-body">
+                <h2 class="section-title">🍲 توزیع کالری بین وعده‌ها — امروز</h2>
+                <canvas id="meals-chart" height="220" aria-label="نمودار دونات مواد غذایی"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script>
+    window.renderDashCharts = function (data) {
+        if (!window.Chart) return;
+        var tickFormatter = function (value) { return faNumber(value, 0); };
+        var baseAxes = function (yTitle) {
+            return {
+                x: {grid: {display: false}},
+                y: {
+                    grid: {color: 'rgba(148,163,184,.18)'},
+                    beginAtZero: true,
+                    ticks: {callback: tickFormatter},
+                    title: yTitle ? {display: true, text: yTitle} : {display: false}
+                }
+            };
+        };
+        var baseOptions = function (yTitle) {
+            return {responsive: true, maintainAspectRatio: false, scales: baseAxes(yTitle)};
+        };
+
+        var weightEl = document.getElementById('weight-chart');
+        if (weightEl && data.weight.labels.length) {
+            new Chart(weightEl, {
+                type: 'line',
+                data: {
+                    labels: data.weight.labels,
+                    datasets: [
+                        {
+                            label: 'وزن (کیلوگرم)',
+                            data: data.weight.weight,
+                            borderColor: '#0d9488',
+                            backgroundColor: 'rgba(13,148,136,.08)',
+                            fill: true, tension: .35, borderWidth: 2, pointRadius: 2
+                        },
+                        {
+                            label: 'BMI',
+                            data: data.weight.bmi,
+                            borderColor: '#f59e0b',
+                            backgroundColor: 'transparent',
+                            tension: .35, borderWidth: 2, pointRadius: 2, borderDash: [6, 4]
+                        }
+                    ]
+                },
+                options: {responsive: true, maintainAspectRatio: false, interaction: {mode: 'index', intersect: false}}
+            });
+        }
+
+        var waterEl = document.getElementById('water-chart');
+        if (waterEl) {
+            new Chart(waterEl, {
+                type: 'bar',
+                data: {
+                    labels: data.water.labels,
+                    datasets: [{label: 'میلی‌لیتر', data: data.water.amounts, backgroundColor: 'rgba(59,130,246,.65)', borderRadius: 6}]
+                },
+                options: baseOptions('میلی‌لیتر')
+            });
+        }
+
+        var sleepEl = document.getElementById('sleep-chart');
+        if (sleepEl) {
+            new Chart(sleepEl, {
+                type: 'bar',
+                data: {
+                    labels: data.sleep.labels,
+                    datasets: [{label: 'ساعت', data: data.sleep.hours, backgroundColor: 'rgba(99,102,241,.65)', borderRadius: 6}]
+                },
+                options: baseOptions('ساعت')
+            });
+        }
+
+        var exerciseEl = document.getElementById('exercise-chart');
+        if (exerciseEl) {
+            new Chart(exerciseEl, {
+                type: 'bar',
+                data: {
+                    labels: data.exercise.labels,
+                    datasets: [{label: 'دقیقه', data: data.exercise.minutes, backgroundColor: 'rgba(139,92,246,.65)', borderRadius: 6}]
+                },
+                options: baseOptions('دقیقه')
+            });
+        }
+
+        var stressEl = document.getElementById('stress-chart');
+        if (stressEl) {
+            new Chart(stressEl, {
+                type: 'line',
+                data: {
+                    labels: data.stress.labels,
+                    datasets: [{label: 'سطح استرس', data: data.stress.levels, borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,.08)', fill: true, tension: .35, borderWidth: 2, pointRadius: 3, spanGaps: true}]
+                },
+                options: baseOptions('سطح (۱-۱۰)')
+            });
+        }
+
+        var mealsEl = document.getElementById('meals-chart');
+        if (mealsEl && data.meals.labels) {
+            new Chart(mealsEl, {
+                type: 'doughnut',
+                data: {
+                    labels: data.meals.labels,
+                    datasets: [{
+                        label: 'کیلوکالری',
+                        data: data.meals.calories,
+                        backgroundColor: ['#0d9488', '#f59e0b', '#8b5cf6', '#3b82f6'],
+                        borderColor: '#ffffff', borderWidth: 2
+                    }]
+                },
+                options: {responsive: true, maintainAspectRatio: false, cutout: '62%'}
+            });
+        }
+    };
+
+    (function () {
+        fetch('{% url "dashboard:data" %}', {headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'}})
+            .then(function (response) {
+                if (!response.ok) throw new Error('not-ok');
+                return response.json();
+            })
+            .then(function (data) { renderDashCharts(data); })
+            .catch(function () { /* در حالت آفلاین آخرین داده کش‌شده توسط Service Worker ارائه می‌شود */ });
+    })();
+</script>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% if messages %}
+<div class="container my-2" aria-live="polite">
+    {% for message in messages %}
+    <div class="alert alert-{{ message.level_tag|default:'info' }} alert-dismissible fade show d-flex align-items-center gap-2" role="alert">
+        {% if message.level_tag == 'success' %}
+            <span aria-hidden="true">✅</span>
+        {% elif message.level_tag == 'error' or message.level_tag == 'danger' %}
+            <span aria-hidden="true">⛔</span>
+        {% elif message.level_tag == 'warning' %}
+            <span aria-hidden="true">⚠️</span>
+        {% else %}
+            <span aria-hidden="true">ℹ️</span>
+        {% endif %}
+        <div>{{ message }}</div>
+        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="بستن"></button>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}

@@ -1,0 +1,15 @@
+{% if form %}
+<div class="mb-1">
+{% for field in form %}
+    {% if field.errors %}
+    <div class="small text-danger mb-1">
+        <strong>{{ field.label }}:</strong>
+        {% for error in field.errors %}<span>{{ error }}</span>{% endfor %}
+    </div>
+    {% endif %}
+{% endfor %}
+{% for error in form.non_field_errors %}
+    <div class="small text-danger mb-1"><span>{{ error }}</span></div>
+{% endfor %}
+</div>
+{% endif %}

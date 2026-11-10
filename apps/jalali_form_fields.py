@@ -1,0 +1,99 @@
+"""
+فیلدهای فرمِ تاریخ شمسی — مشترک بین فرم‌های ثبت سریع (tracking) و فیلترهای گزارش (reports).
+
+قواعد:
+- نمایش/خواندن همیشه شمسی («۱۴۰۴/۰۸/۱۹ ۱۴:۳۵»)
+- تبدیل به میلادیِ آگاه-به-وقت تهران داخل clean() و قبل از هر کوئری/ذخیره
+- تاریخ نامعتبر (مثلاً روز ۳۱ در ماه ۳۰ روزه) → خطای اعتبارسنجی فارسی
+- نقطهٔ واحد پیاده‌سازی: منطق پارس در apps/jalali_utils است و اینجا فقط لایهٔ فرم است.
+"""
+from __future__ import annotations
+
+from datetime import date, datetime
+
+from django import forms
+from django.utils import timezone
+
+from apps.jalali_utils import JalaliParseError, parse_jalali
+
+
+class JalaliDateTimeInput(forms.TextInput):
+    """input متنی با نمایش شمسی؛ dir=ltr برای تایپ راحت قالب عددی."""
+
+    def __init__(self, *, date_only: bool = False, **kwargs):
+        self.date_only = date_only
+        placeholder = "مثلاً ۱۴۰۴/۰۸/۱۹" if date_only else "مثلاً ۱۴۰۴/۰۸/۱۹ ۱۴:۳۵"
+        attrs = kwargs.pop("attrs", {})
+        attrs.setdefault("class", "form-control jalali-input")
+        attrs.setdefault("dir", "ltr")
+        attrs.setdefault("placeholder", placeholder)
+        attrs.setdefault("autocomplete", "off")
+        attrs.setdefault("inputmode", "numeric")
+        super().__init__(attrs, **kwargs)
+
+    def format_value(self, value):
+        """نمایش همیشه شمسی — با همان ماژول مشترک (متقارن با parse_jalali)."""
+        from apps.jalali_utils import jalali_input_date, jalali_input_text
+
+        if value in (None, ""):
+            return None
+        if isinstance(value, (date, datetime)):
+            return jalali_input_date(value) if self.date_only else jalali_input_text(value)
+        return str(value)
+
+
+class JalaliDateTimeField(forms.Field):
+    """
+    فیلد تاریخ/ساعت شمسی.
+
+    - خروجی همیشه datetimeِ آگاه-به-تهران است (بدون ساعت → شروع همان روز).
+    - whole_day_end=True (برای فیلترهای «تا تاریخ»): بدون جزء ساعت → ۲۳:۵۹:۵۹
+      تا کل روزِ پایانی در بازه بیاید.
+    """
+
+    widget = JalaliDateTimeInput
+    default_error_messages = {"invalid": "تاریخ واردشده نامعتبر است."}
+
+    def __init__(self, *, whole_day_end: bool = False, **kwargs):
+        self.whole_day_end = whole_day_end
+        super().__init__(**kwargs)
+
+    def prepare_value(self, value):
+        return value  # ویجت مقدار شمسی می‌سازد
+
+    def _start_of_day(self, day: date) -> datetime:
+        return timezone.make_aware(datetime.combine(day, datetime.min.time()))
+
+    def to_python(self, value):
+        if value in (None, ""):
+            return None
+        if isinstance(value, datetime):
+            return timezone.localtime(value)
+        if isinstance(value, date):
+            return self._start_of_day(value)
+        try:
+            result = parse_jalali(value, end_of_day=self.whole_day_end)
+        except JalaliParseError as error:
+            raise forms.ValidationError(str(error), code="invalid_jalali") from error
+        if isinstance(result, date) and not isinstance(result, datetime):
+            return self._start_of_day(result)
+        return result
+
+
+class JalaliDateField(JalaliDateTimeField):
+    """فقط تاریخ («۱۴۰۴/۰۸/۱۹») — خروجی date؛ برای birth_date و مانند آن."""
+
+    widget = JalaliDateTimeInput(date_only=True)
+
+    def to_python(self, value):
+        if value in (None, ""):
+            return None
+        if isinstance(value, datetime):
+            return timezone.localdate(value)
+        if isinstance(value, date):
+            return value
+        try:
+            result = parse_jalali(value)
+        except JalaliParseError as error:
+            raise forms.ValidationError(str(error), code="invalid_jalali") from error
+        return timezone.localdate(result) if isinstance(result, datetime) else result

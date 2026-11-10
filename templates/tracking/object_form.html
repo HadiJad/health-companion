@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}{{ form_title }} | سلامت‌یار{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-9">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h5 mb-3">{{ form_title }}</h1>
+                {% include 'partials/_form_errors.html' with form=form %}
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        {% for field in form %}
+                            {% if field.is_hidden %}
+                                {{ field }}
+                            {% else %}
+                                <div class="col-12 {% if field.name != 'note' %}col-md-6{% endif %}">
+                                    {% include 'partials/_form_field.html' with field=field %}
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    <div class="d-flex gap-2 mt-3">
+                        <button type="submit" class="btn btn-brand">ذخیره</button>
+                        <a href="{{ cancel_url }}" class="btn btn-outline-secondary">بازگشت</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

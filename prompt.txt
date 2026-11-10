@@ -1,0 +1,113 @@
+Your Role
+You are a senior Django engineer. Build a complete Health Tracker project, end to end, fully working and tested. Never leave any part incomplete or with TODOs. Work step by step, run and verify the code after each step, and debug and fix errors yourself.
+
+Resume / Incremental Mode (IMPORTANT — read this before writing any code)
+This project may already be partially built from a previous run. Therefore:
+
+First, scan the existing codebase (settings, apps, templates, static/vendor, migrations, tests) and produce a short inventory: which spec items already exist and satisfy the requirements, which are incomplete, and which are missing.
+DO NOT regenerate or rewrite files that already exist and satisfy the spec — rewriting working code wastes tokens for nothing. Only patch an existing file when it violates the spec, breaks something, or is incomplete.
+Implement ONLY the missing/incomplete items, following the Execution Order below (skip completed steps entirely).
+Reuse existing helpers instead of duplicating logic (e.g., if a Jalali conversion utility exists, use it — never create a second implementation).
+End with a short gap report: "already existed (untouched) / patched / newly created", so nothing is silently skipped.
+Goal
+A Django web application for complete personal health tracking, multi-user (each user logs in with their own username/password), with a chart-based dashboard and full reporting with filters on all columns.
+
+Tech Stack (Mandatory — do not change)
+Python 3.11+ and Django 5.x (LTS version, pinned in requirements.txt)
+Database: SQLite for development; settings must allow switching to PostgreSQL via env variables
+Packages: django-filter, whitenoise, django-environ, jdatetime (Jalali conversion for DISPLAY only — the DB always stays Gregorian)
+Frontend: Bootstrap 5 RTL, Chart.js, HTMX — all as local files in static/vendor (never loaded from a CDN)
+Font: Vazirmatn as a local woff2 file with @font-face
+Project Structure
+health_tracker/├── config/ # settings/base.py, dev.py, prod.py + urls.py + wsgi/asgi├── apps/│ ├── core/ # shared utilities (Jalali conversion, mixins) — create only if missing│ ├── accounts/ # signup, login, profile│ ├── tracking/ # all tracking models + CRUD│ ├── dashboard/ # dashboard and health score calculation│ └── reports/ # reporting, filtering, export├── templates/├── static/vendor/ # chart.js, bootstrap, htmx, fonts (downloaded and committed)├── media/├── requirements.txt├── .env.example└── README.md
+
+Models (exactly these fields — apps/tracking/models.py)
+Profile (OneToOne to User): birth_date, height_cm (Decimal), gender (choices), location (CharField), daily_water_goal_ml (default 2000), daily_calorie_goal
+Age must NEVER be stored; computed via a property from birth_date
+WeightLog: user, weight_kg (Decimal), measured_at (datetime)
+BMI computed via a property (weight / height²)
+WaterLog: user, amount_ml (PositiveInt), logged_at
+Ingredient: name (unique), calories_per_100g, protein_g, carbs_g, fat_g
+FoodLog: user, meal_type (choices: breakfast/lunch/dinner/snack), title, ingredients (M2M to Ingredient with a through model including amount_grams), logged_at, location (optional)
+Total calories computed via a property from the ingredients
+ExerciseLog: user, exercise_type (choices), start_time, end_time, intensity (choices), location (optional)
+duration via a property from the time difference; estimated calories_burned based on type and duration
+SleepLog: user, bedtime (datetime), wake_time (datetime), quality (choices 1-5)
+sleep_duration via a property
+SupplementLog: user, kind (choices: medication/vitamin), name, dosage, unit, scheduled_time (time), status (choices: taken/skipped/pending), taken_at
+StressLog: user, level (1 to 10), note (optional), logged_at
+Model rules:
+
+Every model: user FK, created_at/updated_at, Meta with ordering and Persian verbose_name
+Meaningful Persian str
+Wherever a datetime is needed, use timezone.now; set TIME_ZONE = "Asia/Tehran"
+All datetime fields are stored in Gregorian (ISO) — Jalali is a DISPLAY concern only (see the Jalali section). Never store Jalali strings in the DB.
+Jalali (Shamsi) Dates — Mandatory Display Rule
+Store Gregorian, display Jalali. This is non-negotiable: dates must be sortable/filterable in the DB, so conversion happens only at the presentation boundary.
+Implement ONE shared utility module (e.g., apps/core/jalali.py) using jdatetime: to_jalali(datetime_or_date) -> formatted Jalali string with Persian digits (۰۱۲۳۴۵۶۷۸۹) and Persian month names (jdatetime.setlocale fa_IR), plus jalali_to_gregorian() for form input. Register template filters (e.g., |jalali, |jalali_datetime) and reuse them everywhere — never write ad-hoc conversion inline.
+EVERY date/datetime the user can see must be Jalali: templates, tables, dashboard cards, admin (list_display methods), success/error messages, str outputs, and CSV export. A Gregorian date appearing in the UI is a bug.
+Charts: the JSON endpoint must return PRE-FORMATTED Jalali labels (server-side) so Chart.js needs no client-side conversion library.
+Forms & report filters: date inputs accept Jalali format (e.g., 1403/05/12). Range filters (from_date/to_date) convert Jalali input to Gregorian inside the FilterSet methods before querying. Invalid Jalali dates (e.g., day 31 in a 30-day month) produce a Persian validation error.
+datetime-local inputs produce Gregorian values: convert server-side after submission, or replace them with simple Jalali text/select inputs. A lightweight local JS Jalali helper is allowed only if committed in static/vendor (no CDN). Whatever the user reads back must always be Jalali.
+Authentication (apps/accounts)
+Signup with password2 confirmation, Login, Logout, password change, Profile edit
+Set LOGIN_URL and LOGIN_REDIRECT_URL
+All other views protected with LoginRequiredMixin, and querysets always filtered by request.user (users only ever see their own data — this rule is non-negotiable)
+Dashboard (main page after login)
+Today's summary cards: water intake vs goal, calories, exercise minutes, sleep hours, medications taken — all dates shown in Jalali
+Charts with Chart.js (local version):
+Line: weight trend (and BMI) over the last 30 days
+Bar: water intake, last 7 days
+Bar/Line: sleep duration, last 7 days
+Bar: daily exercise minutes for the week
+Line: stress level trend
+Doughnut: calorie distribution across meals
+All chart axis/data labels in Jalali, formatted server-side before JSON serialization
+An overall Health Score (0–100) via a service class in apps/dashboard/services.py:a weighted score from: water percentage of goal, normal sleep hours (7–9), exercise minutes, inverse stress, on-time medication/vitamin intake. Document the formula in the code.
+Chart data loaded from a JSON endpoint (a Django view returning JsonResponse) so the page render stays light
+Reporting (apps/reports)
+One report page per tracking model with django-filter (a separate FilterSet for each)
+Filters: date/time range + every meaningful field of that model (e.g., meal_type, min/max water, sleep quality, exercise type, stress level, ...)
+Date-range filters accept Jalali input (YYYY/MM/DD) and convert to Gregorian server-side before querying; results and the filter form itself display Jalali
+Filtering via HTMX without a full page refresh (only the table updates), but forms must also work with a plain POST without HTMX (progressive enhancement)
+CSV export for every report (dates in Jalali)
+Pagination on all tables
+Offline Requirement (the most critical need of this project — implement exactly)
+No absolute external URLs in any template, CSS, or JS: no CDN, no Google Fonts, no analytics, no external maps. location is just a text field and must not depend on any external service.
+All vendors (chart.js, Bootstrap RTL bundle, htmx, Vazirmatn font, any Jalali JS helper) downloaded and committed in static/vendor.
+Serve static files with WhiteNoise (whitenoise.storage.CompressedManifestStaticFilesStorage in prod, middleware placed after SecurityMiddleware)
+Full PWA: manifest.json + a Service Worker that precaches the app shell and assets so that even with total internet loss, the app opens for a logged-in user (no offline data storage/sync required; the UI just must not break)
+Pages containing charts must render fully without internet (charts read server-side data)
+Final acceptance test: with the internet completely off, the login page and dashboard must load with zero console errors and no broken icons
+UI/UX
+Entire interface in Persian and RTL, mobile-first (Bootstrap RTL)
+All visible dates in Jalali with Persian digits (see the Jalali section)
+Quick-entry forms: numeric keyboard on mobile; date entry in Jalali
+Success/error messages via django messages, in Persian (dates inside messages also Jalali)
+Clean design, one consistent color palette; do not use Django's default ugly CSS
+Security & Code Quality
+SECRET_KEY and DEBUG from env (create .env.example); in prod: DEBUG=False, ALLOWED_HOSTS from env, SecurityMiddleware, X_FRAME_OPTIONS=DENY, SSL redirect configurable
+No unjustified |safe; CSRF on all forms
+Querysets use select_related/prefetch_related and have pagination
+Write model and view tests for every model (pytest or Django TestCase) — at minimum: age/BMI/duration/calorie computations, Jalali round-trip conversion (to Jalali and back, including leap years), and that a user cannot access another user's data
+Create a management command named seed_demo that generates 30 days of realistic demo data (weight, water, food, sleep, exercise, stress, medication) for a demo user so the charts are populated from the start
+Execution Order (apply ONLY to missing items — skip steps already completed; proceed in exactly this order)
+Resume check: inventory the existing codebase, report done/missing items, then continue with the steps below
+Project skeleton + settings split + requirements + .env.example
+Models + admin (register every model with list_display and list_filter; dates shown Jalali) + migrations + seed_demo
+accounts (full auth)
+CRUD for all tracking models (ListView/CreateView/UpdateView/DeleteView CBVs with an ownership Mixin)
+dashboard + health score + charts
+reports + filters + CSV
+Full offline pass: download vendors, local font, WhiteNoise, PWA/service worker
+Tests + fix errors + README (how to run, create superuser, seed script)
+Definition of Done (verify every item before finishing)
+ python manage.py check and python manage.py test pass with no errors
+ Migrations applied and seed_demo run
+ With python manage.py runserver everything works: signup, login, logging weight/water/food/medication/exercise/sleep/stress, dashboard with live charts, reports with filters and CSV export
+ Gap report provided: files untouched / patched / newly created — no spec-compliant existing file was rewritten
+ Every date/datetime in the UI, admin, messages, charts, and CSV is Jalali with Persian digits; DB remains Gregorian (spot-check weight/water/food/sleep pages)
+ Report date-range filters accept Jalali input (e.g., 1403/05/01) and return correct results
+ grep the entire project: no external URLs (https://cdn, googleapis, cdnjs, ...) anywhere in the code
+ With the internet off, the app still fully loads
+ At the end, provide a summary: what you built, the project structure, and the run commands

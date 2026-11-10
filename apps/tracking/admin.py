@@ -1,0 +1,143 @@
+"""ثبت همه مدل‌ها در پنل مدیریت با list_display و list_filter.
+
+قاعدهٔ نمایش: هر تاریخ/ساعت قابل مشاهده در پنل هم شمسی است (apps.jalali_utils)؛
+پایگاه داده میلادی می‌ماند و ستون‌ها با @admin.display مرتب می‌سازند.
+"""
+
+from django.contrib import admin
+
+from apps.jalali_utils import jalali_datetime, to_persian_digits
+
+from .models import (
+    ExerciseLog,
+    FoodIngredient,
+    FoodLog,
+    Ingredient,
+    Profile,
+    SleepLog,
+    StressLog,
+    SupplementLog,
+    WaterLog,
+    WeightLog,
+)
+
+
+@admin.register(Profile)
+class ProfileAdmin(admin.ModelAdmin):
+    list_display = (
+        "user", "gender", "age", "height_cm", "location",
+        "daily_water_goal_ml", "daily_calorie_goal", "birth_date_jalali",
+    )
+    list_filter = ("gender", "created_at")
+    search_fields = ("user__username", "user__first_name", "user__last_name", "location")
+
+    @admin.display(description="تاریخ تولد (شمسی)", ordering="birth_date")
+    def birth_date_jalali(self, obj: Profile) -> str:
+        return jalali_datetime(obj.birth_date) if obj.birth_date else "—"
+
+
+@admin.register(WeightLog)
+class WeightLogAdmin(admin.ModelAdmin):
+    list_display = ("user", "weight_kg", "bmi", "measured_at_jalali")
+    list_filter = ("measured_at",)
+    search_fields = ("user__username",)
+
+    @admin.display(description="زمان اندازه‌گیری", ordering="measured_at")
+    def measured_at_jalali(self, obj: WeightLog) -> str:
+        return jalali_datetime(obj.measured_at)
+
+
+@admin.register(WaterLog)
+class WaterLogAdmin(admin.ModelAdmin):
+    list_display = ("user", "amount_ml", "logged_at_jalali")
+    list_filter = ("logged_at",)
+    search_fields = ("user__username",)
+
+    @admin.display(description="زمان ثبت", ordering="logged_at")
+    def logged_at_jalali(self, obj: WaterLog) -> str:
+        return jalali_datetime(obj.logged_at)
+
+
+@admin.register(Ingredient)
+class IngredientAdmin(admin.ModelAdmin):
+    list_display = ("name", "calories_per_100g", "protein_g", "carbs_g", "fat_g", "created_at_jalali")
+    list_filter = ("created_at",)
+    search_fields = ("name",)
+
+    @admin.display(description="زمان ایجاد", ordering="created_at")
+    def created_at_jalali(self, obj: Ingredient) -> str:
+        return jalali_datetime(obj.created_at)
+
+
+class FoodIngredientInline(admin.TabularInline):
+    model = FoodIngredient
+    extra = 1
+    autocomplete_fields = ["ingredient"]
+
+
+@admin.register(FoodLog)
+class FoodLogAdmin(admin.ModelAdmin):
+    list_display = ("user", "meal_type", "title", "total_calories", "logged_at_jalali")
+    list_filter = ("meal_type", "logged_at")
+    search_fields = ("user__username", "title")
+    inlines = [FoodIngredientInline]
+
+    @admin.display(description="زمان ثبت", ordering="logged_at")
+    def logged_at_jalali(self, obj: FoodLog) -> str:
+        return jalali_datetime(obj.logged_at)
+
+
+@admin.register(ExerciseLog)
+class ExerciseLogAdmin(admin.ModelAdmin):
+    list_display = (
+        "user", "exercise_type", "intensity", "duration_minutes",
+        "calories_burned", "start_time_jalali",
+    )
+    list_filter = ("exercise_type", "intensity", "start_time")
+    search_fields = ("user__username",)
+
+    @admin.display(description="شروع", ordering="start_time")
+    def start_time_jalali(self, obj: ExerciseLog) -> str:
+        return jalali_datetime(obj.start_time)
+
+
+@admin.register(SleepLog)
+class SleepLogAdmin(admin.ModelAdmin):
+    list_display = ("user", "bedtime_jalali", "wake_time_jalali", "sleep_duration_hours", "quality")
+    list_filter = ("quality", "bedtime")
+    search_fields = ("user__username",)
+
+    @admin.display(description="خوابیدن", ordering="bedtime")
+    def bedtime_jalali(self, obj: SleepLog) -> str:
+        return jalali_datetime(obj.bedtime)
+
+    @admin.display(description="بیداری", ordering="wake_time")
+    def wake_time_jalali(self, obj: SleepLog) -> str:
+        return jalali_datetime(obj.wake_time)
+
+
+@admin.register(SupplementLog)
+class SupplementLogAdmin(admin.ModelAdmin):
+    list_display = ("user", "name", "kind", "dosage_display", "scheduled_time", "status", "taken_at_jalali")
+    list_filter = ("kind", "status", "taken_at")
+    search_fields = ("user__username", "name")
+
+    @admin.display(description="دوز")
+    def dosage_display(self, obj: SupplementLog) -> str:
+        label = obj.get_unit_display()
+        return f"{to_persian_digits(obj.dosage)} {label}" if label else to_persian_digits(obj.dosage)
+
+    @admin.display(description="مصرف واقعی", ordering="taken_at")
+    def taken_at_jalali(self, obj: SupplementLog) -> str:
+        return jalali_datetime(obj.taken_at) if obj.taken_at else "—"
+
+
+@admin.register(StressLog)
+class StressLogAdmin(admin.ModelAdmin):
+    list_display = ("user", "level", "note", "logged_at_jalali")
+    list_filter = ("level", "logged_at")
+    search_fields = ("user__username", "note")
+
+    @admin.display(description="زمان ثبت", ordering="logged_at")
+    def logged_at_jalali(self, obj: StressLog) -> str:
+        return jalali_datetime(obj.logged_at)

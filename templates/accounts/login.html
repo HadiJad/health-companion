@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}ورود | سلامت‌یار{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-4">
+    <div class="col-12 col-md-5 col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <div class="text-center mb-4">
+                    <div class="brand-badge mx-auto mb-2" style="width:56px;height:56px;font-size:1.6rem;">🫀</div>
+                    <h1 class="h4 mb-1">ورود به سلامت‌یار</h1>
+                    <p class="page-subtitle mb-0">ردیاب جامع شخصی سلامت</p>
+                </div>
+
+                {% include 'partials/_form_errors.html' with form=form %}
+
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {% include 'partials/_form_field.html' with field=form.username %}
+                    {% include 'partials/_form_field.html' with field=form.password %}
+                    <input type="hidden" name="next" value="{{ next }}">
+                    <button type="submit" class="btn btn-lg btn-brand w-100 mt-2">ورود</button>
+                </form>
+
+                <p class="text-center mt-3 mb-0 card-form-note">
+                    کاربر جدید هستید؟ <a href="{% url 'accounts:signup' %}">ثبت‌نام کنید</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

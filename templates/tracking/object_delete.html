@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}حذف | سلامت‌یار{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-md-7">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4 text-center">
+                <div style="font-size:2rem;">🗑️</div>
+                <h1 class="h5 mt-2">{{ form_title }}</h1>
+                <p class="text-muted">از حذف این رکورد مطمئن هستید؟</p>
+                <div class="bg-light border rounded p-3 mb-3">{{ object }}</div>
+                <form method="post" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">بله، حذف کن</button>
+                </form>
+                <a class="btn btn-outline-secondary" href="{{ cancel_url }}">انصراف</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

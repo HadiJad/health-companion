@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load nav_utils %}
+
+{% block title %}{{ table.title }} | سلامت‌یار{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="page-title mb-1">{{ table.title }}</h1>
+        <p class="page-subtitle mb-0">آخرین رکوردهای ثبت‌شده شما</p>
+    </div>
+    <a class="btn btn-brand" href="{{ table.create_url }}">{{ table.create_label }}</a>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-2 p-md-3">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                <tr>
+                    {% for column in table.columns %}<th>{{ column.label }}</th>{% endfor %}
+                    <th class="no-print"></th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for row in table.rows %}
+                    <tr>
+                        {% for c in row.cells %}
+                        <td>
+                            {% if c.cls %}<span class="{{ c.cls }}">{{ c.text }}</span>
+                            {% else %}{{ c.text }}{% if c.suffix %} <span class="stat-unit">{{ c.suffix }}</span>{% endif %}{% endif %}
+                        </td>
+                        {% endfor %}
+                        <td class="text-nowrap no-print">
+                            {% if row.edit_url %}<a class="btn btn-sm btn-outline-secondary" href="{{ row.edit_url }}" title="ویرایش">✏️</a>{% endif %}
+                            {% if row.delete_url %}<a class="btn btn-sm btn-outline-danger" href="{{ row.delete_url }}" title="حذف">🗑️</a>{% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td class="text-center text-muted py-5" colspan="{{ table.columns|length|add:'1' }}">هنوز رکوردی ثبت نکرده‌اید. از دکمه «{{ table.create_label }}» شروع کنید.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% include 'partials/_page_nav.html' with page_obj=page_obj %}
+    </div>
+</div>
+{% endblock %}
