@@ -9,6 +9,7 @@ from django.utils import translation
 
 from apps.localization.dates import local_date, local_datetime
 from apps.localization.translations import translate
+from apps.tracking.models import Profile
 
 User = get_user_model()
 
@@ -68,8 +69,25 @@ class LanguageSwitchTests(TestCase):
         self.client.force_login(self.user)
         response = self.client.get(reverse("dashboard:home"))
         self.assertContains(response, "نمره سلامت امروز")
+        self.assertContains(response, "سلامت یار")
+        self.assertContains(response, "logout-icon")
         self.assertContains(response, 'lang="fa"')
         self.assertContains(response, 'dir="rtl"')
+
+    def test_persian_login_page_uses_salamat_yar_brand(self):
+        response = self.client.get(reverse("accounts:login"))
+        self.assertContains(response, "سلامت یار")
+        self.assertNotContains(response, "Health Companion")
+
+    def test_manifest_is_language_aware(self):
+        response = self.client.get(reverse("dashboard:manifest"))
+        self.assertContains(response, "سلامت یار")
+        self.assertNotContains(response, "Health Companion")
+
+        self.switch("en")
+        response = self.client.get(reverse("dashboard:manifest"))
+        self.assertContains(response, "Health Companion")
+        self.assertNotContains(response, "سلامت یار")
 
     def test_switch_to_english_translates_dashboard(self):
         self.client.force_login(self.user)
@@ -105,8 +123,66 @@ class LanguageSwitchTests(TestCase):
         response = self.client.get(reverse("tracking:weight_create"))
         content = response.content.decode()
         self.assertIn("YYYY-MM-DD HH:MM", content)
+        self.assertIn('data-picker-mode="gregorian"', content)
+        self.assertIn("gregorian-input", content)
         self.assertNotIn("data-jalali-datepicker", content)
         self.assertNotIn("مثلاً ۱۴۰۴/۰۸/۱۹", content)
+
+    def test_forms_use_jalali_picker_in_persian(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("tracking:weight_create"))
+        content = response.content.decode()
+        self.assertIn('data-picker-mode="jalali"', content)
+        self.assertIn("jalali-input", content)
+        self.assertIn("مثلاً ۱۴۰۴/۰۸/۱۹", content)
+
+    def test_profile_birth_date_follows_language(self):
+        Profile.objects.filter(user=self.user).update(birth_date=date(1994, 6, 15))
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse("accounts:profile"))
+        self.assertContains(response, "تاریخ تولد")
+        self.assertContains(response, "۲۵ خرداد ۱۳۷۳")
+
+        self.switch("en")
+        response = self.client.get(reverse("accounts:profile"))
+        content = response.content.decode()
+        self.assertIn("Date of birth", content)
+        self.assertIn("1994-06-15", content)
+        self.assertNotIn("۲۵ خرداد ۱۳۷۳", content)
+
+    def test_report_filters_follow_language(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse("reports:report", args=["weight"]))
+        content = response.content.decode()
+        self.assertIn("از تاریخ (شمسی)", content)
+        self.assertIn('data-picker-mode="jalali"', content)
+
+        self.switch("en")
+        response = self.client.get(reverse("reports:report", args=["weight"]))
+        content = response.content.decode()
+        self.assertIn("From date", content)
+        self.assertNotIn("Jalali", content)
+        self.assertIn('data-picker-mode="gregorian"', content)
+
+    def test_admin_datetime_fields_follow_language(self):
+        self.user.is_staff = True
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_staff", "is_superuser"])
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse("admin:tracking_weightlog_add"))
+        content = response.content.decode()
+        self.assertIn('data-picker-mode="jalali"', content)
+        self.assertIn("jalali-input", content)
+
+        self.switch("en")
+        response = self.client.get(reverse("admin:tracking_weightlog_add"))
+        content = response.content.decode()
+        self.assertIn('data-picker-mode="gregorian"', content)
+        self.assertIn("gregorian-input", content)
+        self.assertNotIn("data-jalali-datepicker", content)
 
 
 class DefaultAdminCommandTests(TestCase):

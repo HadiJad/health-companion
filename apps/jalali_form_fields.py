@@ -1,8 +1,9 @@
 """
-فیلدهای فرمِ تاریخ شمسی — مشترک بین فرم‌های ثبت سریع (tracking) و فیلترهای گزارش (reports).
+فیلدهای فرمِ تاریخ — مشترک بین فرم‌های ثبت سریع (tracking) و فیلترهای گزارش (reports).
 
 قواعد:
-- نمایش/خواندن همیشه شمسی («۱۴۰۴/۰۸/۱۹ ۱۴:۳۵»)
+- نمایش/خواندن وابسته به زبان: فارسی شمسی («۱۴۰۴/۰۸/۱۹ ۱۴:۳۵»)، انگلیسی میلادی
+  («2026-12-10 14:35») — هر دو با تقویم بازشوندهٔ تاریخ+ساعت.
 - تبدیل به میلادیِ آگاه-به-وقت تهران داخل clean() و قبل از هر کوئری/ذخیره
 - تاریخ نامعتبر (مثلاً روز ۳۱ در ماه ۳۰ روزه) → خطای اعتبارسنجی فارسی
 - نقطهٔ واحد پیاده‌سازی: منطق پارس در apps/jalali_utils است و اینجا فقط لایهٔ فرم است.
@@ -20,24 +21,54 @@ from apps.jalali_utils import JalaliParseError, parse_jalali
 class JalaliDateTimeInput(forms.TextInput):
     """input متنی با نمایش شمسی (فارسی) یا میلادی (انگلیسی).
 
-    در حالت فارسی: dir=ltr، تقویم بازشونده و placeholder شمسی.
-    در حالت انگلیسی: ورودی تاریخ میلادی با قالب YYYY-MM-DD و بدون تقویم شمسی.
+    در هر دو حالت یک ویجت بازشوندهٔ تاریخ + ساعت دارد:
+    - فارسی: تقویم جلالی و مقدار «۱۴۰۴/۰۸/۱۹ ۱۴:۳۵»
+    - انگلیسی: تقویم میلادی و مقدار «YYYY-MM-DD HH:MM»
     """
 
     def __init__(self, *, date_only: bool = False, **kwargs):
         self.date_only = date_only
-        placeholder = "مثلاً ۱۴۰۴/۰۸/۱۹" if date_only else "مثلاً ۱۴۰۴/۰۸/۱۹ ۱۴:۳۵"
         attrs = kwargs.pop("attrs", {})
-        attrs.setdefault("class", "form-control jalali-input")
+        # ویژگی‌های ثابت؛ ویژگی‌های وابسته به زبان در get_context ساخته می‌شوند
+        # تا ویجت مشترک بین درخواست‌ها در حالت انگلیسی/فارسی تداخل نکند.
+        attrs.setdefault("class", "form-control")
         attrs.setdefault("dir", "ltr")
-        attrs.setdefault("placeholder", placeholder)
         attrs.setdefault("autocomplete", "off")
         attrs.setdefault("inputmode", "numeric")
-        # تقویم بازشونده (کلیک‌پذیر) — تایپ دستی همیشه فعال است
-        attrs.setdefault("data-jalali-datepicker", "1")
-        if date_only:
-            attrs["data-date-only"] = "1"
         super().__init__(attrs, **kwargs)
+
+    def _language_attrs(self) -> dict:
+        """ویژگی‌های تازهٔ input بر اساس زبان فعال — بدون تغییر وضعیت مشترک ویجت."""
+        from apps.localization.dates import is_english
+
+        if is_english():
+            attrs = {
+                "class": "form-control gregorian-input",
+                "data-gregorian-datepicker": "1",
+                "data-picker-mode": "gregorian",
+                "dir": "ltr",
+                "placeholder": "YYYY-MM-DD" if self.date_only else "YYYY-MM-DD HH:MM",
+            }
+        else:
+            attrs = {
+                "class": "form-control jalali-input",
+                "data-jalali-datepicker": "1",
+                "data-picker-mode": "jalali",
+                "dir": "ltr",
+                "placeholder": (
+                    "مثلاً ۱۴۰۴/۰۸/۱۹"
+                    if self.date_only
+                    else "مثلاً ۱۴۰۴/۰۸/۱۹ ۱۴:۳۵"
+                ),
+            }
+        if self.date_only:
+            attrs["data-date-only"] = "1"
+        return attrs
+
+    def get_context(self, name, value, attrs):
+        # ویژگی‌های زبان روی attrs همین رندر اعمال می‌شوند (نه روی self.attrs).
+        render_attrs = {**self._language_attrs(), **(attrs or {})}
+        return super().get_context(name, value, render_attrs)
 
     def format_value(self, value):
         """نمایش وابسته به زبان: شمسی در فارسی، میلادی در انگلیسی."""
@@ -47,23 +78,16 @@ class JalaliDateTimeInput(forms.TextInput):
         from apps.jalali_utils import jalali_input_date, jalali_input_text
 
         if is_english():
-            self.attrs.pop("data-jalali-datepicker", None)
-            self.attrs.pop("data-date-only", None)
-            self.attrs["class"] = "form-control"
-            self.attrs["dir"] = "ltr"
-            self.attrs["placeholder"] = "YYYY-MM-DD" if self.date_only else "YYYY-MM-DD HH:MM"
             if value in (None, ""):
                 return None
             if isinstance(value, datetime):
                 local = timezone.localtime(value)
-                return local.strftime("%Y-%m-%d") if self.date_only else local.strftime("%Y-%m-%d %H:%M")
+                return (
+                    local.strftime("%Y-%m-%d")
+                    if self.date_only
+                    else local.strftime("%Y-%m-%d %H:%M")
+                )
             return str(value)
-
-        self.attrs.setdefault("data-jalali-datepicker", "1")
-        self.attrs["class"] = "form-control jalali-input"
-        if self.date_only:
-            self.attrs["data-date-only"] = "1"
-        self.attrs["placeholder"] = "مثلاً ۱۴۰۴/۰۸/۱۹" if self.date_only else "مثلاً ۱۴۰۴/۰۸/۱۹ ۱۴:۳۵"
 
         if value in (None, ""):
             return None
@@ -74,7 +98,7 @@ class JalaliDateTimeInput(forms.TextInput):
 
 class JalaliDateTimeField(forms.Field):
     """
-    فیلد تاریخ/ساعت شمسی.
+    فیلد تاریخ/ساعت. در فارسی شمسی و در انگلیسی میلادی است.
 
     - خروجی همیشه datetimeِ آگاه-به-تهران است (بدون ساعت → شروع همان روز).
     - whole_day_end=True (برای فیلترهای «تا تاریخ»): بدون جزء ساعت → ۲۳:۵۹:۵۹
@@ -111,7 +135,7 @@ class JalaliDateTimeField(forms.Field):
 
 
 class JalaliDateField(JalaliDateTimeField):
-    """فقط تاریخ («۱۴۰۴/۰۸/۱۹») — خروجی date؛ برای birth_date و مانند آن."""
+    """فقط تاریخ («۱۴۰۴/۰۸/۱۹» در فارسی یا «2026-12-10» در انگلیسی)؛ برای birth_date و مانند آن."""
 
     widget = JalaliDateTimeInput(date_only=True)
 

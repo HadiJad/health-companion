@@ -1,5 +1,6 @@
 """ویوهای داشبورد: صفحه اصلی، داده JSON نمودارها، سرویس‌ورکر و صفحه آفلاین."""
 
+import json
 import logging
 from pathlib import Path
 
@@ -10,7 +11,7 @@ from django.utils import timezone
 from django.views import View
 from django.views.generic import TemplateView
 
-from apps.localization.dates import local_date
+from apps.localization.dates import is_english, local_date
 
 from .services import dashboard_chart_data, health_score, today_summary
 
@@ -46,6 +47,45 @@ class ChartDataView(LoginRequiredMixin, View):
 
     def get(self, request, *args, **kwargs):
         return JsonResponse(dashboard_chart_data(request.user))
+
+
+def manifest(request):
+    """PWA manifest وابسته به زبان: نام فارسی «سلامت یار» یا انگلیسی Health Companion."""
+    manifest_file = Path(settings.BASE_DIR) / "static" / "manifest.json"
+    try:
+        data = json.loads(manifest_file.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        data = {"icons": []}
+
+    if is_english():
+        data.update(
+            {
+                "name": "Health Companion — Personal Health Tracker",
+                "short_name": "Health Companion",
+                "description": "Personal health tracker — fully offline",
+                "dir": "ltr",
+                "lang": "en",
+            }
+        )
+    else:
+        data.update(
+            {
+                "name": "سلامت یار — ردیاب جامع شخصی سلامت",
+                "short_name": "سلامت یار",
+                "description": "ردیاب جامع شخصی سلامت — کاملاً آفلاین",
+                "dir": "rtl",
+                "lang": "fa",
+            }
+        )
+
+    response = JsonResponse(
+        data,
+        content_type="application/manifest+json",
+        json_dumps_params={"ensure_ascii": False},
+    )
+    response["Cache-Control"] = "no-cache"
+    response["Vary"] = "Cookie, Accept-Language"
+    return response
 
 
 class OfflineView(TemplateView):

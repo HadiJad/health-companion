@@ -52,5 +52,5 @@ class ProfileJalaliTests(TestCase):
         # سن باید با ارقام فارسی همراه «سال» دیده شود — نه خط تیره
         self.assertIn(f"{age}".translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")), content)
         self.assertIn("سال", content)
-        self.assertIn("تاریخ تولد (شمسی)", content)
+        self.assertIn("تاریخ تولد", content)
         self.assertIn("۲۵ خرداد", content)  # ۱۳۷۳/۰۳/۲۵

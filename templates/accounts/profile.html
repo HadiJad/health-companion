@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load jalali_tags i18n_tags %}
 
-{% block title %}پروفایل من | Health Companion{% endblock %}
+{% block title %}پروفایل من | {{ APP_NAME }}{% endblock %}
 
 {% block content %}
 <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
@@ -55,8 +55,8 @@
         </div>
         {% if profile and profile.birth_date %}
         <div>
-            <div class="card-form-note">تاریخ تولد (شمسی)</div>
-            <div class="h5 mb-0">{{ profile.birth_date|jalali }}</div>
+            <div class="card-form-note">تاریخ تولد</div>
+            <div class="h5 mb-0">{{ profile.birth_date|localdate }}</div>
         </div>
         {% endif %}
         <div class="vr d-none d-md-block"></div>

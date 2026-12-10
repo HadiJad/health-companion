@@ -28,6 +28,7 @@ app_name = "dashboard"
 urlpatterns = [
     path("", views.DashboardHomeView.as_view(), name="home"),
     path("data.json", views.ChartDataView.as_view(), name="data"),
+    path("manifest.json", views.manifest, name="manifest"),
     path("offline/", views.OfflineView.as_view(), name="offline"),
     path("sw.js", service_worker, name="sw"),
 ]

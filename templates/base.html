@@ -5,13 +5,13 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0d9488">
-    <meta name="description" content="{{ 'Health Companion — ردیاب جامع شخصی سلامت'|tr }}">
+    <meta name="description" content="{{ APP_NAME }} — {{ APP_TAGLINE }}">
     <meta name="csrf-token" content="{{ csrf_token }}">
-    <title>{% block title %}Health Companion{% endblock %}</title>
+    <title>{% block title %}{{ APP_NAME }}{% endblock %}</title>
     <script>(function(){var t=null;try{t=localStorage.getItem('theme')}catch(e){}if(t!=='dark'&&t!=='light')t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;document.documentElement.dataset.bsTheme=t;})()</script>
     <link rel="icon" type="image/png" sizes="192x192" href="{% static 'images/icons/icon-192.png' %}">
     <link rel="apple-touch-icon" href="{% static 'images/icons/icon-192.png' %}">
-    <link rel="manifest" href="{% static 'manifest.json' %}">
+    <link rel="manifest" href="{% url 'dashboard:manifest' %}">
     {% if LANGUAGE_BIDI %}
     <link rel="stylesheet" href="{% static 'vendor/css/bootstrap.rtl.min.css' %}">
     {% else %}
@@ -26,7 +26,7 @@
         <div class="container">
             <a class="navbar-brand d-flex align-items-center gap-2" href="{% url 'dashboard:home' %}">
                 <span class="brand-badge" aria-hidden="true">🫀</span>
-                <span class="brand-name">Health Companion</span>
+                <span class="brand-name">{{ APP_NAME }}</span>
             </a>
 
             <div class="d-flex align-items-center gap-1 app-topbar-tools">
@@ -112,7 +112,14 @@
                     <a class="btn btn-sm btn-nav-profile" href="{% url 'accounts:profile' %}">👤 {{ user.get_full_name|default:user.username }}</a>
                     <form method="post" action="{% url 'accounts:logout' %}" class="m-0">
                         {% csrf_token %}
-                        <button type="submit" class="btn btn-sm btn-outline-light">خروج</button>
+                        <button type="submit" class="btn btn-sm btn-outline-light d-inline-flex align-items-center justify-content-center"
+                                title="خروج" aria-label="خروج">
+                            <svg class="logout-icon" viewBox="0 0 16 16" width="16" height="16"
+                                 fill="currentColor" aria-hidden="true" focusable="false">
+                                <path fill-rule="evenodd" d="M6 12.5a.5.5 0 0 0 .5.5h5a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5h-5a.5.5 0 0 0-.5.5v2a.5.5 0 0 1-1 0v-2A1.5 1.5 0 0 1 6.5 2h5A1.5 1.5 0 0 1 13 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 5 12.5v-2a.5.5 0 0 1 1 0v2z"/>
+                                <path fill-rule="evenodd" d="M1.146 8.354a.5.5 0 0 1 0-.708l2-2a.5.5 0 1 1 .708.708L2.707 7.5H8.5a.5.5 0 0 1 0 1H2.707l1.147 1.146a.5.5 0 1 1-.708.708l-2-2z"/>
+                            </svg>
+                        </button>
                     </form>
                 </div>
             </div>
@@ -128,7 +135,7 @@
 </main>
 
 <footer class="app-footer text-center py-3 border-top">
-    <small class="text-muted">Health Companion — ردیاب جامع شخصی سلامت؛ کاملاً آفلاین و روی دستگاه شما.</small>
+    <small class="text-muted">{{ APP_NAME }} — ردیاب جامع شخصی سلامت؛ کاملاً آفلاین و روی دستگاه شما.</small>
 </footer>
 
 <script src="{% static 'vendor/js/htmx.min.js' %}"></script>

@@ -1,13 +1,9 @@
 /* =========================================================
-   Health Companion — تقویم شمسی (جلالی) برای فیلدهای تاریخ/تاریخ‌وساعت
-   کاملاً آفلاین — بدون CDN و بدون وابستگی خارجی.
-
-   هر دو حالت انتخاب پشتیبانی می‌شود:
-   1) کلیک روی تقویم بازشونده (ویجت زیر input)
-   2) تایپ دستی با صفحه‌کلید («۱۴۰۴/۰۸/۱۹ ۱۴:۳۵» — پارس سمت سرور)
-
-   اتصال خودکار به هر input با کلاس «jalali-input»
-   (شامل پنل مدیریت جنگو از طریق templates/admin/base_site.html)
+   Health Companion — date & time picker (Jalali / Gregorian)
+   Persian mode: Jalali calendar with Persian labels and digits.
+   English mode: Gregorian calendar with English labels.
+   Both modes support selecting date + time in the same popup.
+   Fully offline — no CDN and no external dependency.
    ========================================================= */
 (function () {
     'use strict';
@@ -93,6 +89,9 @@
     var FA_MONTHS = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور',
         'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
     var FA_WEEKDAYS = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
+    var EN_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'];
+    var EN_WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
     function faDigits(s) {
         return String(s).replace(/[0-9]/g, function (d) {
@@ -142,24 +141,75 @@
         return base + ' ' + faDigits(('0' + p.hour).slice(-2)) + ':' + faDigits(('0' + p.minute).slice(-2));
     }
 
+    /* ---------- پارس/نمایش میلادی برای حالت انگلیسی ---------- */
+    function parseTypedGregorian(text, dateOnly) {
+        text = latinDigits(text).trim();
+        var m = text.match(/^(\d{4})\s*[-\/.]\s*(\d{1,2})\s*[-\/.]\s*(\d{1,2})/);
+        if (!m) return null;
+        var gy = +m[1], gm = +m[2], gd = +m[3];
+        if (gm < 1 || gm > 12 || gd < 1 || gd > new Date(gy, gm, 0).getDate()) return null;
+        var out = { gy: gy, gm: gm, gd: gd, hour: 0, minute: 0 };
+        if (!dateOnly) {
+            var t = text.match(/(?:T|\s)(\d{1,2}):(\d{1,2})/);
+            if (t) {
+                var h = +t[1], mi = +t[2];
+                if (h > 23 || mi > 59) return null;
+                out.hour = h; out.minute = mi;
+            }
+        }
+        return out;
+    }
+
+    function formatGregorian(p) {
+        var base = p.gy + '-' + ('0' + p.gm).slice(-2) + '-' + ('0' + p.gd).slice(-2);
+        if (!p.hasTime) return base;
+        return base + ' ' + ('0' + p.hour).slice(-2) + ':' + ('0' + p.minute).slice(-2);
+    }
+
+    function daysInGregorianMonth(gy, gm) {
+        return new Date(gy, gm, 0).getDate();
+    }
+
     /* ---------- ویجت تقویم ---------- */
     var openPicker = null;
 
     function Picker(input) {
         this.input = input;
         this.dateOnly = input.getAttribute('data-date-only') === '1';
+        this.mode = input.getAttribute('data-picker-mode') === 'gregorian' ? 'gregorian' : 'jalali';
         this.el = null;
         this.viewJy = 0; this.viewJm = 0;
-        this.hour = 0; this.minute = 0; this.hasTime = false;
-        var now = toJalaali(new Date().getFullYear(), new Date().getMonth() + 1, new Date().getDate());
-        this.nowJ = now;
-        var typed = parseTypedJalali(input.value, this.dateOnly);
-        if (typed) {
-            this.viewJy = typed.jy; this.viewJm = typed.jm;
-            this.hour = typed.hour; this.minute = typed.minute;
-            this.hasTime = typed.hour !== 0 || typed.minute !== 0;
+        this.viewGy = 0; this.viewGm = 0;
+        this.hour = 0; this.minute = 0;
+        this.hasTime = !this.dateOnly;
+
+        var now = new Date();
+        this.nowG = { gy: now.getFullYear(), gm: now.getMonth() + 1, gd: now.getDate() };
+        var todayJ = toJalaali(now.getFullYear(), now.getMonth() + 1, now.getDate());
+        this.nowJ = todayJ;
+
+        if (this.mode === 'gregorian') {
+            var typedG = parseTypedGregorian(input.value, this.dateOnly);
+            if (typedG) {
+                this.viewGy = typedG.gy; this.viewGm = typedG.gm;
+                this.gy = typedG.gy; this.gm = typedG.gm; this.gd = typedG.gd;
+                this.hour = typedG.hour; this.minute = typedG.minute;
+            } else {
+                this.viewGy = this.nowG.gy; this.viewGm = this.nowG.gm;
+                if (!this.dateOnly) {
+                    this.hour = now.getHours(); this.minute = now.getMinutes();
+                }
+            }
         } else {
-            this.viewJy = now.jy; this.viewJm = now.jm;
+            this.viewJy = todayJ.jy; this.viewJm = todayJ.jm;
+            var typed = parseTypedJalali(input.value, this.dateOnly);
+            if (typed) {
+                this.viewJy = typed.jy; this.viewJm = typed.jm;
+                this.jy = typed.jy; this.jm = typed.jm; this.jd = typed.jd;
+                this.hour = typed.hour; this.minute = typed.minute;
+            } else if (!this.dateOnly) {
+                this.hour = now.getHours(); this.minute = now.getMinutes();
+            }
         }
     }
 
@@ -170,7 +220,7 @@
         if (!this.el) {
             this.el = document.createElement('div');
             this.el.className = 'jpicker';
-            this.el.dir = 'rtl';
+            this.el.dir = this.mode === 'gregorian' ? 'ltr' : 'rtl';
             document.body.appendChild(this.el);
             this.el.addEventListener('click', function (e) { e.stopPropagation(); });
             this.buildStatic();
@@ -209,26 +259,31 @@
 
     Picker.prototype.buildStatic = function () {
         var self = this, el = this.el, html = '';
+        var isGreg = this.mode === 'gregorian';
+        var labels = isGreg
+            ? { prev: 'Previous month', next: 'Next month', today: 'Today', clear: 'Clear', hour: 'Hour', minute: 'Minute' }
+            : { prev: 'ماه قبل', next: 'ماه بعد', today: 'امروز', clear: 'پاک‌کردن', hour: 'ساعت', minute: 'دقیقه' };
+        var weekdays = isGreg ? EN_WEEKDAYS : FA_WEEKDAYS.map(function (w) { return w.substring(0, 1); });
         html += '<div class="jpicker-head">'
-            + '<button type="button" class="jp-btn jp-prev" title="ماه قبل">‹</button>'
+            + '<button type="button" class="jp-btn jp-prev" title="' + labels.prev + '">‹</button>'
             + '<div class="jpicker-title"><span class="jp-month"></span> <span class="jp-year"></span></div>'
-            + '<button type="button" class="jp-btn jp-next" title="ماه بعد">›</button>'
+            + '<button type="button" class="jp-btn jp-next" title="' + labels.next + '">›</button>'
             + '</div>';
         html += '<div class="jpicker-grid"><div class="jpicker-week">';
-        FA_WEEKDAYS.forEach(function (w) { html += '<span class="jp-wd">' + w.substring(0, 1) + '</span>'; });
+        weekdays.forEach(function (w) { html += '<span class="jp-wd">' + w + '</span>'; });
         html += '</div><div class="jp-days"></div></div>';
         html += '<div class="jp-time jp-row">'
             + '<button type="button" class="jp-btn jp-hour-1">−</button>'
-            + '<input type="text" class="jp-h" inputmode="numeric" maxlength="2">'
+            + '<input type="text" class="jp-h" inputmode="numeric" maxlength="2" aria-label="' + labels.hour + '">'
             + '<button type="button" class="jp-btn jp-hour+1">＋</button>'
             + '<span class="jp-colon">:</span>'
             + '<button type="button" class="jp-btn jp-min-1">−</button>'
-            + '<input type="text" class="jp-m" inputmode="numeric" maxlength="2">'
+            + '<input type="text" class="jp-m" inputmode="numeric" maxlength="2" aria-label="' + labels.minute + '">'
             + '<button type="button" class="jp-btn jp-min+1">＋</button>'
             + '</div>';
         html += '<div class="jpicker-foot">'
-            + '<button type="button" class="jp-btn jp-now">امروز</button>'
-            + '<button type="button" class="jp-btn jp-clear">پاک‌کردن</button>'
+            + '<button type="button" class="jp-btn jp-now">' + labels.today + '</button>'
+            + '<button type="button" class="jp-btn jp-clear">' + labels.clear + '</button>'
             + '</div>';
         el.innerHTML = html;
 
@@ -240,12 +295,13 @@
         el.querySelector('.jp-now').addEventListener('click', function () { self.pickNow(); });
         el.querySelector('.jp-clear').addEventListener('click', function () { self.clear(); });
 
-        /* بخش زمان — فیلدهای date-only مخفی می‌شود */
+        /* بخش زمان — برای فیلدهای تاریخ‌وساعت همیشه کنار تقویم است */
         var timeRow = el.querySelector('.jp-time');
         if (self.dateOnly) timeRow.style.display = 'none';
         var hInput = el.querySelector('.jp-h'), mInput = el.querySelector('.jp-m');
         function two(v) { return ('0' + v).slice(-2); }
-        hInput.value = two(self.hour); mInput.value = two(self.minute);
+        function display(v) { return self.mode === 'gregorian' ? two(v) : faDigits(two(v)); }
+        hInput.value = display(self.hour); mInput.value = display(self.minute);
         hInput.addEventListener('input', function () {
             var v = parseInt(latinDigits(hInput.value) || '0', 10);
             if (!isNaN(v)) { self.hour = Math.min(23, Math.max(0, v)); self.apply(true); }
@@ -275,15 +331,26 @@
     };
 
     Picker.prototype.shiftMonth = function (delta) {
-        var jy = this.viewJy, jm = this.viewJm + delta;
-        if (jm < 1) { jm += 12; jy -= 1; }
-        if (jm > 12) { jm -= 12; jy += 1; }
-        this.viewJy = jy; this.viewJm = jm;
+        if (this.mode === 'gregorian') {
+            var gy = this.viewGy, gm = this.viewGm + delta;
+            if (gm < 1) { gm += 12; gy -= 1; }
+            if (gm > 12) { gm -= 12; gy += 1; }
+            this.viewGy = gy; this.viewGm = gm;
+        } else {
+            var jy = this.viewJy, jm = this.viewJm + delta;
+            if (jm < 1) { jm += 12; jy -= 1; }
+            if (jm > 12) { jm -= 12; jy += 1; }
+            this.viewJy = jy; this.viewJm = jm;
+        }
         this.render();
     };
 
-    Picker.prototype.pick = function (jd) {
-        this.jy = this.viewJy; this.jm = this.viewJm; this.jd = jd;
+    Picker.prototype.pick = function (day) {
+        if (this.mode === 'gregorian') {
+            this.gy = this.viewGy; this.gm = this.viewGm; this.gd = day;
+        } else {
+            this.jy = this.viewJy; this.jm = this.viewJm; this.jd = day;
+        }
         if (!this.dateOnly) this.hasTime = true;
         this.render();
         this.apply(false);
@@ -293,12 +360,17 @@
 
     Picker.prototype.pickNow = function () {
         var now = new Date();
-        var j = toJalaali(now.getFullYear(), now.getMonth() + 1, now.getDate());
-        this.jy = j.jy; this.jm = j.jm; this.jd = j.jd;
+        if (this.mode === 'gregorian') {
+            this.gy = now.getFullYear(); this.gm = now.getMonth() + 1; this.gd = now.getDate();
+            this.viewGy = this.gy; this.viewGm = this.gm;
+        } else {
+            var j = toJalaali(now.getFullYear(), now.getMonth() + 1, now.getDate());
+            this.jy = j.jy; this.jm = j.jm; this.jd = j.jd;
+            this.viewJy = j.jy; this.viewJm = j.jm;
+        }
         if (!this.dateOnly) {
             this.hour = now.getHours(); this.minute = now.getMinutes(); this.hasTime = true;
         }
-        this.viewJy = j.jy; this.viewJm = j.jm;
         this.apply(false);
         this.close();
         this.input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -306,72 +378,110 @@
 
     Picker.prototype.clear = function () { this.input.value = ''; this.close(); };
 
-    /* نوشتن مقدار شمسی در input — قالب همان قالبِ پارس سرور */
+    /* نوشتن مقدار در input — قالب دقیقاً همان قالبِ پارس سمت سرور */
     Picker.prototype.apply = function (keepOpen) {
-        var parts = { jy: this.jy, jm: this.jm, jd: this.jd, hour: this.hour, minute: this.minute, hasTime: this.hasTime };
-        this.input.value = formatJalali(parts);
+        if (this.mode === 'gregorian') {
+            if (!this.gd) return; /* بدون انتخاب روز، فقط ساعت را ننویس */
+            this.input.value = formatGregorian({
+                gy: this.gy, gm: this.gm, gd: this.gd,
+                hour: this.hour, minute: this.minute, hasTime: this.hasTime,
+            });
+        } else {
+            if (!this.jd) return;
+            this.input.value = formatJalali({
+                jy: this.jy, jm: this.jm, jd: this.jd,
+                hour: this.hour, minute: this.minute, hasTime: this.hasTime,
+            });
+        }
         this.input.dispatchEvent(new Event('input', { bubbles: true }));
     };
 
     Picker.prototype.render = function () {
         var el = this.el;
-        el.querySelector('.jp-month').textContent = FA_MONTHS[this.viewJm - 1];
-        el.querySelector('.jp-year').textContent = faDigits(this.viewJy);
         var days = el.querySelector('.jp-days');
-        var html = '', lead = weekdayIndexSatFirst(toGregorian(this.viewJy, this.viewJm, 1).gy, toGregorian(this.viewJy, this.viewJm, 1).gm, toGregorian(this.viewJy, this.viewJm, 1).gd);
-        var total = daysInJalaliMonth(this.viewJy, this.viewJm);
-        for (var i = 0; i < lead; i++) html += '<span class="jp-day jp-muted">·</span>';
-        for (var d = 1; d <= total; d++) {
-            var g = toGregorian(this.viewJy, this.viewJm, d);
-            var isToday = (this.nowJ.jy === this.viewJy && this.nowJ.jm === this.viewJm && this.nowJ.jd === d);
-            var isSel = (this.jd === d && this.jm === this.viewJm && this.jy === this.viewJy);
-            var isFri = weekdayIndexSatFirst(g.gy, g.gm, g.gd) === 6;
-            html += '<button type="button" class="jp-day'
-                + (isToday ? ' jp-today' : '')
-                + (isSel ? ' jp-sel' : '')
-                + (isFri ? ' jp-fri' : '')
-                + '" data-jd="' + d + '">' + faDigits(d)
-                + '<span class="jp-gd">' + faDigits(('0' + g.gd).slice(-2)) + '</span></button>';
+        var html = '';
+        if (this.mode === 'gregorian') {
+            el.querySelector('.jp-month').textContent = EN_MONTHS[this.viewGm - 1];
+            el.querySelector('.jp-year').textContent = this.viewGy;
+            var lead = new Date(this.viewGy, this.viewGm - 1, 1).getDay(); /* Sunday first */
+            var total = daysInGregorianMonth(this.viewGy, this.viewGm);
+            for (var i = 0; i < lead; i++) html += '<span class="jp-day jp-muted">·</span>';
+            for (var gd = 1; gd <= total; gd++) {
+                var isTodayG = (this.nowG.gy === this.viewGy && this.nowG.gm === this.viewGm && this.nowG.gd === gd);
+                var isSelG = (this.gd === gd && this.gm === this.viewGm && this.gy === this.viewGy);
+                html += '<button type="button" class="jp-day'
+                    + (isTodayG ? ' jp-today' : '')
+                    + (isSelG ? ' jp-sel' : '')
+                    + '" data-jd="' + gd + '">' + gd + '</button>';
+            }
+            days.innerHTML = html;
+        } else {
+            el.querySelector('.jp-month').textContent = FA_MONTHS[this.viewJm - 1];
+            el.querySelector('.jp-year').textContent = faDigits(this.viewJy);
+            var first = toGregorian(this.viewJy, this.viewJm, 1);
+            var leadJ = weekdayIndexSatFirst(first.gy, first.gm, first.gd);
+            var totalJ = daysInJalaliMonth(this.viewJy, this.viewJm);
+            for (var j = 0; j < leadJ; j++) html += '<span class="jp-day jp-muted">·</span>';
+            for (var d = 1; d <= totalJ; d++) {
+                var g = toGregorian(this.viewJy, this.viewJm, d);
+                var isToday = (this.nowJ.jy === this.viewJy && this.nowJ.jm === this.viewJm && this.nowJ.jd === d);
+                var isSel = (this.jd === d && this.jm === this.viewJm && this.jy === this.viewJy);
+                var isFri = weekdayIndexSatFirst(g.gy, g.gm, g.gd) === 6;
+                html += '<button type="button" class="jp-day'
+                    + (isToday ? ' jp-today' : '')
+                    + (isSel ? ' jp-sel' : '')
+                    + (isFri ? ' jp-fri' : '')
+                    + '" data-jd="' + d + '">' + faDigits(d) + '</button>';
+            }
+            days.innerHTML = html;
         }
-        days.innerHTML = html;
+
         /* نمایش/به‌روزرسانی بخش ساعت */
         var timeRow = el.querySelector('.jp-time');
-        if (!this.dateOnly) timeRow.style.display = this.hasTime ? '' : 'none';
+        if (!this.dateOnly) timeRow.style.display = '';
         var hInput = el.querySelector('.jp-h'), mInput = el.querySelector('.jp-m');
-        if (document.activeElement !== hInput) hInput.value = ('0' + this.hour).slice(-2);
-        if (document.activeElement !== mInput) mInput.value = ('0' + this.minute).slice(-2);
+        function two(v) { return ('0' + v).slice(-2); }
+        var self = this;
+        if (document.activeElement !== hInput) hInput.value = (self.mode === 'gregorian' ? two(self.hour) : faDigits(two(self.hour)));
+        if (document.activeElement !== mInput) mInput.value = (self.mode === 'gregorian' ? two(self.minute) : faDigits(two(self.minute)));
     };
 
     /* ---------- اتصال به inputها ---------- */
+    function syncFromInput(p, input) {
+        if (p.mode === 'gregorian') {
+            var typedG = parseTypedGregorian(input.value, p.dateOnly);
+            if (!typedG) return false;
+            p.viewGy = typedG.gy; p.viewGm = typedG.gm;
+            p.gy = typedG.gy; p.gm = typedG.gm; p.gd = typedG.gd;
+            p.hour = typedG.hour; p.minute = typedG.minute;
+            p.hasTime = !p.dateOnly;
+            return true;
+        }
+        var typed = parseTypedJalali(input.value, p.dateOnly);
+        if (!typed) return false;
+        p.viewJy = typed.jy; p.viewJm = typed.jm;
+        p.jy = typed.jy; p.jm = typed.jm; p.jd = typed.jd;
+        p.hour = typed.hour; p.minute = typed.minute;
+        p.hasTime = !p.dateOnly;
+        return true;
+    }
+
     function attach(input) {
         if (input._jalaliPicker) return;
         input._jalaliPicker = new Picker(input);
         var p = input._jalaliPicker;
-        input.setAttribute('data-has-jalali-picker', '1');
+        input.setAttribute('data-has-date-picker', '1');
         input.addEventListener('focus', function () { p.open(); });
         input.addEventListener('click', function (e) {
             e.stopPropagation(); /* بسته‌نشدن تقویم با کلیک روی خود input */
-            var typed = parseTypedJalali(input.value, p.dateOnly);
-            if (typed) {               /* تقویم هم‌گام با مقدار تایپی باز شود */
-                p.viewJy = typed.jy; p.viewJm = typed.jm;
-                p.jy = typed.jy; p.jm = typed.jm; p.jd = typed.jd;
-                p.hour = typed.hour; p.minute = typed.minute;
-                p.hasTime = p.dateOnly ? false : (typed.hour !== 0 || typed.minute !== 0);
-                p.render();
-            }
+            if (syncFromInput(p, input)) p.render(); /* تقویم هم‌گام با مقدار تایپی */
         });
         input.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') { p.close(); }
         });
         /* همگام‌سازی تقویم با تایپ دستی */
         input.addEventListener('input', function () {
-            var typed = parseTypedJalali(input.value, p.dateOnly);
-            if (typed && openPicker === p) {
-                p.viewJy = typed.jy; p.viewJm = typed.jm;
-                p.jy = typed.jy; p.jm = typed.jm; p.jd = typed.jd;
-                p.hour = typed.hour; p.minute = typed.minute; p.hasTime = typed.hour !== 0 || typed.minute !== 0;
-                p.render();
-            }
+            if (openPicker === p && syncFromInput(p, input)) p.render();
         });
         /* هم‌ترازی دوباره هنگام اسکرول */
         window.addEventListener('scroll', function () { if (openPicker === p) p.position(); }, true);
@@ -381,7 +491,7 @@
     window.JalaliPicker = {
         init: function (root) {
             var scope = root || document;
-            var inputs = scope.querySelectorAll('input.jalali-input');
+            var inputs = scope.querySelectorAll('input.jalali-input, input.gregorian-input, input[data-picker-mode]');
             Array.prototype.forEach.call(inputs, function (el) { if (!el._jalaliPicker) attach(el); });
         },
         close: function () { if (openPicker) openPicker.close(); },

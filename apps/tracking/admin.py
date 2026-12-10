@@ -1,11 +1,12 @@
 """ثبت همه مدل‌ها در پنل مدیریت با list_display و list_filter.
 
-قاعدهٔ نمایش: هر تاریخ/ساعت قابل مشاهده در پنل هم شمسی است (apps.jalali_utils)؛
-پایگاه داده میلادی می‌ماند و ستون‌ها با @admin.display مرتب می‌سازند.
+قاعدهٔ نمایش: هر تاریخ/ساعت قابل مشاهده در پنل به زبان فعال است (فارسی شمسی،
+انگلیسی میلادی)؛ پایگاه داده میلادی می‌ماند و ستون‌ها با @admin.display مرتب می‌سازند.
 """
 
 from django.contrib import admin
 
+from apps.jalali_admin import JalaliModelAdmin
 from apps.localization.dates import local_datetime
 from apps.localization.formatting import local_digits
 
@@ -24,7 +25,7 @@ from .models import (
 
 
 @admin.register(Profile)
-class ProfileAdmin(admin.ModelAdmin):
+class ProfileAdmin(JalaliModelAdmin):
     list_display = (
         "user", "gender", "age", "height_cm", "location",
         "daily_water_goal_ml", "daily_calorie_goal", "birth_date_jalali",
@@ -32,13 +33,13 @@ class ProfileAdmin(admin.ModelAdmin):
     list_filter = ("gender", "created_at")
     search_fields = ("user__username", "user__first_name", "user__last_name", "location")
 
-    @admin.display(description="تاریخ تولد (شمسی)", ordering="birth_date")
+    @admin.display(description="تاریخ تولد", ordering="birth_date")
     def birth_date_jalali(self, obj: Profile) -> str:
         return local_datetime(obj.birth_date) if obj.birth_date else "—"
 
 
 @admin.register(WeightLog)
-class WeightLogAdmin(admin.ModelAdmin):
+class WeightLogAdmin(JalaliModelAdmin):
     list_display = ("user", "weight_kg", "bmi", "measured_at_jalali")
     list_filter = ("measured_at",)
     search_fields = ("user__username",)
@@ -49,7 +50,7 @@ class WeightLogAdmin(admin.ModelAdmin):
 
 
 @admin.register(WaterLog)
-class WaterLogAdmin(admin.ModelAdmin):
+class WaterLogAdmin(JalaliModelAdmin):
     list_display = ("user", "amount_ml", "logged_at_jalali")
     list_filter = ("logged_at",)
     search_fields = ("user__username",)
@@ -60,7 +61,7 @@ class WaterLogAdmin(admin.ModelAdmin):
 
 
 @admin.register(Ingredient)
-class IngredientAdmin(admin.ModelAdmin):
+class IngredientAdmin(JalaliModelAdmin):
     list_display = ("name", "calories_per_100g", "protein_g", "carbs_g", "fat_g", "created_at_jalali")
     list_filter = ("created_at",)
     search_fields = ("name",)
@@ -77,7 +78,7 @@ class FoodIngredientInline(admin.TabularInline):
 
 
 @admin.register(FoodLog)
-class FoodLogAdmin(admin.ModelAdmin):
+class FoodLogAdmin(JalaliModelAdmin):
     list_display = ("user", "meal_type", "title", "total_calories", "logged_at_jalali")
     list_filter = ("meal_type", "logged_at")
     search_fields = ("user__username", "title")
@@ -89,7 +90,7 @@ class FoodLogAdmin(admin.ModelAdmin):
 
 
 @admin.register(ExerciseLog)
-class ExerciseLogAdmin(admin.ModelAdmin):
+class ExerciseLogAdmin(JalaliModelAdmin):
     list_display = (
         "user", "exercise_type", "intensity", "duration_minutes",
         "calories_burned", "start_time_jalali",
@@ -103,7 +104,7 @@ class ExerciseLogAdmin(admin.ModelAdmin):
 
 
 @admin.register(SleepLog)
-class SleepLogAdmin(admin.ModelAdmin):
+class SleepLogAdmin(JalaliModelAdmin):
     list_display = ("user", "bedtime_jalali", "wake_time_jalali", "sleep_duration_hours", "quality")
     list_filter = ("quality", "bedtime")
     search_fields = ("user__username",)
@@ -118,7 +119,7 @@ class SleepLogAdmin(admin.ModelAdmin):
 
 
 @admin.register(SupplementLog)
-class SupplementLogAdmin(admin.ModelAdmin):
+class SupplementLogAdmin(JalaliModelAdmin):
     list_display = ("user", "name", "kind", "dosage_display", "scheduled_time", "status", "taken_at_jalali")
     list_filter = ("kind", "status", "taken_at")
     search_fields = ("user__username", "name")
@@ -134,7 +135,7 @@ class SupplementLogAdmin(admin.ModelAdmin):
 
 
 @admin.register(StressLog)
-class StressLogAdmin(admin.ModelAdmin):
+class StressLogAdmin(JalaliModelAdmin):
     list_display = ("user", "level", "note", "logged_at_jalali")
     list_filter = ("level", "logged_at")
     search_fields = ("user__username", "note")

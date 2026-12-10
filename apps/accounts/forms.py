@@ -45,9 +45,9 @@ class ProfileInfoForm(forms.ModelForm):
 
 
 class ProfileForm(forms.ModelForm):
-    """ویرایش پروفایل سلامت — تاریخ تولد با ورودی شمسی."""
+    """ویرایش پروفایل سلامت — تاریخ تولد با ورودی وابسته به زبان (شمسی/میلادی)."""
 
-    birth_date = JalaliDateField(label="تاریخ تولد (شمسی، مثل ۱۳۷۳/۰۳/۲۵)")
+    birth_date = JalaliDateField(label="تاریخ تولد")
 
     class Meta:
         model = Profile
