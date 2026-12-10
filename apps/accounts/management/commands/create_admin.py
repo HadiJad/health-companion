@@ -1,12 +1,12 @@
-"""دستور ساخت/اطمینان از حساب مدیر پیش‌فرض.
+"""Create or verify the default administrator account.
 
-استفاده:
+Usage:
     python manage.py create_admin
     python manage.py create_admin --username admin --password 'admin+123'
-    python manage.py create_admin --reset          # گذرواژه را دوباره تنظیم می‌کند
+    python manage.py create_admin --reset          # reset the password
 
-اگر کاربر از قبل وجود داشته باشد، گذرواژه‌اش تغییر نمی‌کند (مگر --reset)
-و فقط دسترسی staff/superuser تضمین می‌شود. این دستور در install.sh اجرا می‌شود.
+If the user already exists its password is left unchanged (unless --reset is
+given) and only staff/superuser access is enforced. install.sh runs this command.
 """
 from __future__ import annotations
 
@@ -19,28 +19,28 @@ User = get_user_model()
 
 
 class Command(BaseCommand):
-    help = "ساخت حساب مدیر پیش‌فرض (پیش‌فرض: admin / admin+123)"
+    help = "Create the default administrator account (default: admin / admin+123)"
 
     def add_arguments(self, parser):
         parser.add_argument(
             "--username",
             default=os.environ.get("ADMIN_USERNAME", "admin"),
-            help="نام کاربری مدیر (پیش‌فرض: admin یا متغیر ADMIN_USERNAME)",
+            help="Administrator username (default: admin or ADMIN_USERNAME env var)",
         )
         parser.add_argument(
             "--password",
             default=os.environ.get("ADMIN_PASSWORD", "admin+123"),
-            help="گذرواژه مدیر (پیش‌فرض: admin+123 یا متغیر ADMIN_PASSWORD)",
+            help="Administrator password (default: admin+123 or ADMIN_PASSWORD env var)",
         )
         parser.add_argument(
             "--email",
             default=os.environ.get("ADMIN_EMAIL", "admin@example.local"),
-            help="ایمیل مدیر",
+            help="Administrator email address",
         )
         parser.add_argument(
             "--reset",
             action="store_true",
-            help="گذرواژه کاربر موجود را هم دوباره تنظیم کن",
+            help="Reset the password of an existing administrator",
         )
 
     def handle(self, *args, **options):
@@ -68,13 +68,15 @@ class Command(BaseCommand):
             user.save(update_fields=["password"])
             self.stdout.write(
                 self.style.SUCCESS(
-                    f"✅ حساب مدیر «{username}» ساخته/به‌روزرسانی شد (گذرواژه: {password})"
+                    f"Administrator account '{username}' created/updated "
+                    f"(password: {password})"
                 )
             )
         else:
             self.stdout.write(
                 self.style.WARNING(
-                    f"ℹ️ حساب مدیر «{username}» از قبل وجود دارد؛ گذرواژه تغییر نکرد "
-                    f"(برای بازنشانی از --reset استفاده کنید)."
+                    f"Administrator account '{username}' already exists; password "
+                    f"unchanged (use --reset to reset it)."
                 )
             )
+
