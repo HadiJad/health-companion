@@ -1,4 +1,4 @@
-# Salamatyar — Complete Documentation (English)
+# Health Companion — Complete Documentation (English)
 
 > This is the full reference for the project: installation, running, code
 > structure, every module, the bilingual system, Jalali/Gregorian dates,
@@ -7,9 +7,9 @@
 
 ---
 
-## 1) What is Salamatyar?
+## 1) What is Health Companion?
 
-Salamatyar is a **fully offline** web application for tracking personal health
+Health Companion is a **fully offline** web application for tracking personal health
 every day. It covers seven domains: weight, water, food, exercise, sleep,
 medication/supplements, and stress — plus a chart dashboard, a daily "health
 score", and filterable reports with CSV export.
@@ -40,7 +40,7 @@ Highlights:
 ### 3.1 Install (fully offline)
 
 ```bash
-cd /path/to/health
+cd /path/to/health-companion
 bash install.sh
 ```
 
@@ -49,10 +49,15 @@ bash install.sh
 1. Python/venv checks.
 2. Creates `.venv` (if missing) and installs packages from `wheels/` with
    `pip install --no-index --find-links=wheels -r requirements.txt`.
-3. Creates `.env` from `.env.example` and generates a random `DJANGO_SECRET_KEY`.
+3. Creates `.env` from `.env.example`, generates a random `DJANGO_SECRET_KEY`,
+   and guarantees `DJANGO_ALLOWED_HOSTS=*` so a LAN or VPS install never fails
+   with `Bad Request (400)`.
 4. Runs `migrate` and `collectstatic` (all assets are local).
 5. Creates the default administrator `admin` with password `admin+123`.
-6. Makes `start.sh` / `stop.sh` / `restart.sh` executable.
+6. Makes `start.sh` / `stop.sh` / `restart.sh` / `uninstall.sh` executable.
+
+When it finishes, the installer prints the local URL, the LAN/VPS IP, the port,
+and the administrator username/password.
 
 Customize the administrator:
 
@@ -76,6 +81,7 @@ ADMIN_USERNAME=admin ADMIN_PASSWORD='admin+123' bash install.sh
 ```
 
 - Default URL: `http://127.0.0.1:8001/` (binds `0.0.0.0:8001`).
+- After starting, `start.sh` prints the LAN/VPS IP, the port, and admin credentials.
 - PID: `run/gunicorn.pid` — logs: `logs/access.log`, `logs/error.log`.
 - Configure in `.env`:
 
@@ -99,9 +105,65 @@ python manage.py runserver
 
 ```bash
 sudo bash deployment/install_systemd.sh
-systemctl status django_health.service
-journalctl -u django_health.service -f
+systemctl status health-companion.service
+journalctl -u health-companion.service -f
 ```
+
+### 3.5 Uninstall (remove everything)
+
+```bash
+bash uninstall.sh              # asks for confirmation
+bash uninstall.sh --keep-data  # back up db.sqlite3, media/ and .env, then remove
+bash uninstall.sh --yes        # no confirmation (automation)
+```
+
+`uninstall.sh` stops gunicorn, disables and removes the systemd unit (when it
+has enough privileges), optionally backs up user data to a folder in the home
+directory, and then deletes the entire project directory — including `.venv`,
+database, media, logs, static files and source code. Without `--keep-data`,
+all data is deleted permanently.
+
+### 3.6 Running on a LAN and on a VPS
+
+The project already binds to `0.0.0.0`; you only need to open the port in the
+firewall:
+
+```bash
+bash install.sh
+./start.sh
+
+# If a firewall is enabled (Ubuntu/Debian):
+sudo ufw allow 8001/tcp
+```
+
+Then open it from another device on the LAN:
+
+```
+http://<LAN-IP>:8001/
+```
+
+or from the internet on a VPS:
+
+```
+http://<SERVER-PUBLIC-IP>:8001/
+```
+
+Both `install.sh` and `start.sh` detect the LAN and public IP addresses and
+print them together with the port, the `admin` user and the `admin+123`
+password.
+
+**Fixing `Bad Request (400)`**: this error means the requested host is not in
+`DJANGO_ALLOWED_HOSTS`. The default is `*`, so `.env` should keep that value:
+
+```bash
+grep '^DJANGO_ALLOWED_HOSTS=' .env
+# Expected output: DJANGO_ALLOWED_HOSTS=*
+./restart.sh
+```
+
+For tighter security you can replace `*` with an explicit list of domains/IPs;
+the server's own LAN addresses are added automatically. When using systemd,
+`deployment/install_systemd.sh` forwards the value from `.env` to the service.
 
 ---
 
@@ -110,7 +172,7 @@ journalctl -u django_health.service -f
 ```
 health/
 ├── manage.py
-├── install.sh · start.sh · stop.sh · restart.sh
+├── install.sh · start.sh · stop.sh · restart.sh · uninstall.sh
 ├── .env.example · requirements.txt · wheels/
 ├── config/
 │   ├── settings/{base,dev,prod}.py   # base / dev / production
@@ -129,7 +191,7 @@ health/
 ├── static/           # local CSS/JS/fonts/vendors + PWA
 ├── media/            # uploads
 ├── docs/             # this documentation (fa.md, en.md)
-└── deployment/       # systemd installer
+└── deployment/       # systemd installer + access-info helper
 ```
 
 ---
@@ -160,7 +222,7 @@ health/
 |---|---|---|
 | `DJANGO_SECRET_KEY` | random | security key (required in production) |
 | `DJANGO_DEBUG` | 0 in prod | debug mode |
-| `DJANGO_ALLOWED_HOSTS` | localhost,… | allowed domains/IPs (comma separated) |
+| `DJANGO_ALLOWED_HOSTS` | `*` | allowed domains/IPs (comma separated); `*` for LAN/VPS without 400 |
 | `DATABASE_URL` | sqlite | `sqlite:///db.sqlite3` or `postgres://…` |
 | `APP_HOST` / `APP_PORT` | 0.0.0.0 / 8001 | gunicorn bind address |
 | `GUNICORN_WORKERS` | 3 | worker count |

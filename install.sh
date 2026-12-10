@@ -1,21 +1,26 @@
 #!/usr/bin/env bash
 # =============================================================================
-# سلامت‌یار — نصب کامل و آفلاین
+# Health Companion - complete offline installer
 #
-# این اسکریپت بدون نیاز به اینترنت کار می‌کند؛ همهٔ بسته‌های پایتون از پوشهٔ
-# wheels/ نصب می‌شوند و همهٔ فایل‌های فرانت (Bootstrap, Chart.js, HTMX, فونت)
-# از قبل داخل پروژه هستند.
+# This script works without internet access. All Python packages are installed
+# from the local wheels/ directory, and every frontend asset (Bootstrap,
+# Chart.js, HTMX, fonts) is already bundled inside the project.
 #
-# استفاده:
+# Usage:
 #   bash install.sh
 #   ADMIN_USERNAME=admin ADMIN_PASSWORD='admin+123' bash install.sh
 #
-# پیش‌نیاز: Python 3.11+ و ماژول venv (روی Debian/Ubuntu: python3-venv)
+# Requirements: Python 3.11+ and the venv module (Debian/Ubuntu: python3-venv)
 # =============================================================================
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
+
+if [ -f "$SCRIPT_DIR/deployment/access_info.sh" ]; then
+    # shellcheck disable=SC1091
+    . "$SCRIPT_DIR/deployment/access_info.sh"
+fi
 
 PYTHON_BIN="${PYTHON_BIN:-python3}"
 VENV_DIR="${VENV_DIR:-.venv}"
@@ -28,38 +33,38 @@ warn() { printf '\033[1;33m[warn]\033[0m %s\n' "$*"; }
 fail() { printf '\033[1;31m[error]\033[0m %s\n' "$*" >&2; exit 1; }
 
 # ---------------------------------------------------------------------------
-# ۱) بررسی پیش‌نیازها
+# 1) Check prerequisites
 # ---------------------------------------------------------------------------
-command -v "$PYTHON_BIN" >/dev/null 2>&1 || fail "Python پیدا نشد. Python 3.11+ را نصب کنید."
-"$PYTHON_BIN" - <<'PY' || fail "نسخهٔ Python باید 3.11 یا بالاتر باشد."
+command -v "$PYTHON_BIN" >/dev/null 2>&1 || fail "Python not found. Please install Python 3.11 or newer."
+"$PYTHON_BIN" - <<'PY' || fail "Python 3.11 or newer is required."
 import sys
 raise SystemExit(0 if sys.version_info >= (3, 11) else 1)
 PY
-"$PYTHON_BIN" -m venv --help >/dev/null 2>&1 || fail "ماژول venv در دسترس نیست (python3-venv را نصب کنید)."
+"$PYTHON_BIN" -m venv --help >/dev/null 2>&1 || fail "The venv module is not available (install python3-venv)."
 
 # ---------------------------------------------------------------------------
-# ۲) ساخت محیط مجازی و نصب بسته‌ها (آفلاین از wheels/)
+# 2) Create the virtual environment and install packages (offline from wheels/)
 # ---------------------------------------------------------------------------
 if [ ! -d "$VENV_DIR" ]; then
-    log "ساخت محیط مجازی در $VENV_DIR ..."
+    log "Creating virtual environment in $VENV_DIR ..."
     "$PYTHON_BIN" -m venv "$VENV_DIR"
 fi
 # shellcheck disable=SC1091
 source "$VENV_DIR/bin/activate"
 
 if compgen -G "wheels/*.whl" >/dev/null 2>&1; then
-    log "نصب بسته‌های پایتون از wheels/ (بدون اینترنت) ..."
+    log "Installing Python packages from wheels/ (offline) ..."
     pip install --no-index --find-links=wheels -r requirements.txt
 else
-    warn "پوشهٔ wheels/ خالی یا موجود نیست؛ تلاش برای نصب آنلاین ..."
+    warn "wheels/ is empty or missing; trying an online installation ..."
     pip install -r requirements.txt
 fi
 
 # ---------------------------------------------------------------------------
-# ۳) فایل تنظیمات محیطی
+# 3) Environment configuration file
 # ---------------------------------------------------------------------------
 if [ ! -f .env ]; then
-    log "ساخت فایل .env از .env.example ..."
+    log "Creating .env from .env.example ..."
     cp .env.example .env
     SECRET="$("$PYTHON_BIN" -c 'import secrets; print(secrets.token_urlsafe(50))')"
     if grep -q '^DJANGO_SECRET_KEY=' .env; then
@@ -76,50 +81,84 @@ path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 PY
     fi
     chmod 600 .env 2>/dev/null || true
-    ok "فایل .env ساخته شد (کلید امنیتی تصادفی)."
+    ok "Created .env with a random secret key."
 else
-    ok "فایل .env از قبل موجود است؛ تغییر نکرد."
+    ok ".env already exists; leaving it unchanged."
+fi
+
+# ---------------------------------------------------------------------------
+# 3b) Guarantee that ALLOWED_HOSTS cannot trigger "Bad Request (400)"
+# ---------------------------------------------------------------------------
+if grep -q '^DJANGO_ALLOWED_HOSTS=' .env; then
+    ALLOWED_HOSTS_VALUE="$(grep '^DJANGO_ALLOWED_HOSTS=' .env | tail -n 1 | cut -d= -f2- | tr -d '[:space:]' || true)"
+    if [ -z "$ALLOWED_HOSTS_VALUE" ]; then
+        "$PYTHON_BIN" - <<'PY'
+import pathlib
+
+path = pathlib.Path(".env")
+lines = path.read_text(encoding="utf-8").splitlines()
+for index, line in enumerate(lines):
+    if line.startswith("DJANGO_ALLOWED_HOSTS="):
+        lines[index] = "DJANGO_ALLOWED_HOSTS=*"
+path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+PY
+        ok "DJANGO_ALLOWED_HOSTS was empty; set it to '*'."
+    fi
+else
+    printf '\nDJANGO_ALLOWED_HOSTS=*\n' >> .env
+    ok "Added DJANGO_ALLOWED_HOSTS=* to .env."
 fi
 
 mkdir -p media logs run
 
 # ---------------------------------------------------------------------------
-# ۴) آماده‌سازی پایگاه داده و فایل‌های استاتیک
+# 4) Prepare the database and static files
 # ---------------------------------------------------------------------------
-log "اجرای مایگریشن‌ها ..."
+log "Running migrations ..."
 python manage.py migrate --noinput
 
-log "جمع‌آوری فایل‌های استاتیک (کاملاً محلی) ..."
+log "Collecting static files (fully local) ..."
 python manage.py collectstatic --noinput --clear >/dev/null
 
 # ---------------------------------------------------------------------------
-# ۵) ساخت حساب مدیر پیش‌فرض
+# 5) Create the default administrator account
 # ---------------------------------------------------------------------------
 ADMIN_USERNAME="${ADMIN_USERNAME:-admin}"
 ADMIN_PASSWORD="${ADMIN_PASSWORD:-admin+123}"
 ADMIN_EMAIL="${ADMIN_EMAIL:-admin@example.local}"
-log "ساخت/بررسی حساب مدیر «$ADMIN_USERNAME» ..."
+log "Creating/checking administrator account '$ADMIN_USERNAME' ..."
 ADMIN_USERNAME="$ADMIN_USERNAME" ADMIN_PASSWORD="$ADMIN_PASSWORD" ADMIN_EMAIL="$ADMIN_EMAIL" \
     python manage.py create_admin
 
 # ---------------------------------------------------------------------------
-# ۶) آماده‌سازی اسکریپت‌های اجرا
+# 6) Make the runtime scripts executable
 # ---------------------------------------------------------------------------
-chmod +x start.sh stop.sh restart.sh install.sh 2>/dev/null || true
+chmod +x start.sh stop.sh restart.sh install.sh uninstall.sh deployment/*.sh 2>/dev/null || true
+
+APP_PORT_VALUE="$(grep -E '^APP_PORT=' .env 2>/dev/null | tail -n 1 | cut -d= -f2- | tr -d '[:space:]' || true)"
+APP_PORT_VALUE="${APP_PORT_VALUE:-8001}"
 
 cat <<EOF
 
-$(printf '\033[1;32m')✅ نصب کامل شد.$(printf '\033[0m')
+$(printf '\033[1;32m')Installation complete.$(printf '\033[0m')
 
-  اجرا:            ./start.sh
-  توقف:            ./stop.sh
-  اجرای مجدد:      ./restart.sh
+  Start:          ./start.sh
+  Stop:           ./stop.sh
+  Restart:        ./restart.sh
+  Uninstall:      ./uninstall.sh
 
-  آدرس پیش‌فرض:    http://127.0.0.1:8001/
-  کاربر مدیر:      $ADMIN_USERNAME
-  گذرواژه مدیر:    $ADMIN_PASSWORD   (پس از ورود تغییر دهید)
-
-  تنظیمات (پورت/میزبان/دیتابیس): فایل .env
-  مستندات کامل:    docs/fa.md و docs/en.md
+  Django settings: config.settings.prod
+  Configuration:   .env
+  Full documentation: docs/fa.md and docs/en.md
 
 EOF
+
+if declare -F print_access_info >/dev/null 2>&1; then
+    print_access_info "$APP_PORT_VALUE" "$ADMIN_USERNAME" "$ADMIN_PASSWORD"
+else
+    cat <<EOF
+  Default URL:    http://127.0.0.1:${APP_PORT_VALUE}/
+  Admin user:     ${ADMIN_USERNAME}
+  Admin password: ${ADMIN_PASSWORD}   (change it after the first login)
+EOF
+fi

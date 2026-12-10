@@ -95,9 +95,9 @@ class LanguageSwitchTests(TestCase):
     def test_anonymous_login_page_in_english(self):
         self.switch("en")
         response = self.client.get(reverse("accounts:login"))
-        self.assertContains(response, "Sign in to Salamatyar")
+        self.assertContains(response, "Sign in to Health Companion")
         self.assertContains(response, "Username")
-        self.assertNotContains(response, "ورود به سلامت‌یار")
+        self.assertNotContains(response, "ورود به Health Companion")
 
     def test_forms_use_gregorian_inputs_in_english(self):
         self.client.force_login(self.user)

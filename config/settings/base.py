@@ -1,7 +1,8 @@
 """
-تنظیمات پایه پروژه سلامت‌یار.
+تنظیمات پایه پروژه Health Companion.
 تقسیم تنظیمات: dev.py برای توسعه و prod.py برای محیط واقعی.
 """
+import socket
 from pathlib import Path
 
 import environ
@@ -13,7 +14,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 env = environ.Env(
     DJANGO_DEBUG=(bool, False),
     DJANGO_SECRET_KEY=(str, "unsafe-dev-secret-key-change-me"),
-    DJANGO_ALLOWED_HOSTS=(list, ["localhost", "127.0.0.1", "[::1]"]),
+    DJANGO_ALLOWED_HOSTS=(list, ["*"]),
+    CSRF_TRUSTED_ORIGINS=(list, []),
     SECURE_SSL_REDIRECT=(bool, False),
     CSRF_COOKIE_SECURE=(bool, False),
     SESSION_COOKIE_SECURE=(bool, False),
@@ -22,7 +24,54 @@ environ.Env.read_env(BASE_DIR / ".env")
 
 SECRET_KEY: str = env("DJANGO_SECRET_KEY")
 
-ALLOWED_HOSTS: list[str] = env("DJANGO_ALLOWED_HOSTS")
+
+def _local_ip_addresses() -> list[str]:
+    """Return the machine's non-loopback IPv4/IPv6 addresses (best effort)."""
+    addresses: set[str] = set()
+    for name in (socket.gethostname(), socket.getfqdn()):
+        try:
+            for info in socket.getaddrinfo(name, None, proto=socket.IPPROTO_TCP):
+                addresses.add(info[4][0])
+        except OSError:
+            pass
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            # connect() on a UDP socket does not send any packet; it only asks
+            # the OS which local address would be used for an outside route.
+            sock.connect(("8.8.8.8", 80))
+            addresses.add(sock.getsockname()[0])
+    except OSError:
+        pass
+    return sorted(
+        address for address in addresses if address and address not in {"127.0.0.1", "::1"}
+    )
+
+
+ALLOWED_HOSTS: list[str] = [
+    host.strip() for host in env("DJANGO_ALLOWED_HOSTS") if host and host.strip()
+]
+# An empty DJANGO_ALLOWED_HOSTS (for example "DJANGO_ALLOWED_HOSTS=") would make
+# every request fail with "Bad Request (400)". Fall back to allowing all hosts so
+# installation on a LAN or a VPS always works out of the box.
+if not ALLOWED_HOSTS:
+    ALLOWED_HOSTS = ["*"]
+
+# Add the server's own LAN addresses automatically so the app is reachable from
+# other devices even when the administrator configured an explicit host list.
+if "*" not in ALLOWED_HOSTS:
+    for _host in _local_ip_addresses():
+        if _host not in ALLOWED_HOSTS:
+            ALLOWED_HOSTS.append(_host)
+
+# Trust the same hosts for CSRF so logins work when the site is opened through
+# an IP address, a LAN hostname or a VPS domain.
+CSRF_TRUSTED_ORIGINS: list[str] = env("CSRF_TRUSTED_ORIGINS")
+if "*" not in ALLOWED_HOSTS:
+    for _host in ALLOWED_HOSTS:
+        for _scheme in ("http", "https"):
+            _origin = f"{_scheme}://{_host}"
+            if _origin not in CSRF_TRUSTED_ORIGINS:
+                CSRF_TRUSTED_ORIGINS.append(_origin)
 
 INSTALLED_APPS = [
     "django.contrib.admin",

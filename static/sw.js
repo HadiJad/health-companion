@@ -1,5 +1,5 @@
 /* =====================================================================
-   سلامت‌یار — Service Worker (PWA)
+   Health Companion — Service Worker (PWA)
    قابلیت اصلی: با قطع کامل اینترنت هم اپلیکیشن (ورود و داشبورد) باز می‌شود.
    استراتژی‌ها:
    - فایل‌های استاتیک: cache-first (stale-while-revalidate)
@@ -7,7 +7,7 @@
    - داده‌ی چارت (/data.json): network-first با fallback به آخرین داده
    ===================================================================== */
 
-const CACHE_VERSION = 'salamatyar-v2';
+const CACHE_VERSION = 'health-companion-v2';
 
 const PRECACHE_URLS = [
   '/',

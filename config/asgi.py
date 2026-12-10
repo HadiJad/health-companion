@@ -1,4 +1,4 @@
-"""ASGI config for سلامت‌یار project."""
+"""ASGI config for Health Companion project."""
 
 import os
 

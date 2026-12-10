@@ -1,4 +1,4 @@
-# مستندات کامل سلامت‌یار (فارسی)
+# مستندات کامل Health Companion (فارسی)
 
 > این سند مرجع کامل پروژه است: نصب، اجرا، ساختار کد، هر ماژول، سیستم دو‌زبانه،
 > تاریخ شمسی/میلادی، آفلاین بودن، تست‌ها و نگهداری. برای نسخهٔ انگلیسی:
@@ -6,9 +6,9 @@
 
 ---
 
-## ۱) سلامت‌یار چیست؟
+## ۱) Health Companion چیست؟
 
-سلامت‌یار یک وب‌اپلیکیشن **کاملاً آفلاین** برای ثبت و پیگیری روزانهٔ سلامت شخصی است.
+Health Companion یک وب‌اپلیکیشن **کاملاً آفلاین** برای ثبت و پیگیری روزانهٔ سلامت شخصی است.
 هفت حوزهٔ ثبت دارد: وزن، آب، غذا، ورزش، خواب، دارو/مکمل و استرس؛ به‌همراه
 داشبورد نموداری، «نمرهٔ سلامت» روزانه و گزارش‌های فیلترشدنی با خروجی CSV.
 
@@ -38,7 +38,7 @@
 ### ۳٫۱ نصب (کاملاً آفلاین)
 
 ```bash
-cd /مسیر/پروژه/health
+cd /مسیر/پروژه/health-companion
 bash install.sh
 ```
 
@@ -47,10 +47,15 @@ bash install.sh
 1. بررسی نسخهٔ پایتون و وجود `venv`.
 2. ساخت `.venv` (اگر نباشد) و نصب بسته‌های پایتون از `wheels/` با
    `pip install --no-index --find-links=wheels -r requirements.txt`.
-3. ساخت `.env` از `.env.example` و تولید یک `DJANGO_SECRET_KEY` تصادفی.
+3. ساخت `.env` از `.env.example`، تولید یک `DJANGO_SECRET_KEY` تصادفی و
+   تضمین `DJANGO_ALLOWED_HOSTS=*` تا خطای `Bad Request (400)` روی شبکهٔ محلی
+   یا VPS رخ ندهد.
 4. اجرای `migrate` و `collectstatic` (استاتیک‌ها محلی‌اند).
 5. ساخت حساب مدیر پیش‌فرض `admin` با گذرواژهٔ `admin+123`.
-6. قابل‌اجرا کردن `start.sh` / `stop.sh` / `restart.sh`.
+6. قابل‌اجرا کردن `start.sh` / `stop.sh` / `restart.sh` / `uninstall.sh`.
+
+در پایان نصب، آدرس محلی، آی‌پی شبکه/VPS، پورت و نام کاربری/گذرواژهٔ مدیر
+به‌صورت خلاصه نمایش داده می‌شود.
 
 شخصی‌سازی حساب مدیر با متغیر محیطی:
 
@@ -74,6 +79,7 @@ ADMIN_USERNAME=admin ADMIN_PASSWORD='admin+123' bash install.sh
 ```
 
 - آدرس پیش‌فرض: `http://127.0.0.1:8001/` (روی `0.0.0.0:8001` گوش می‌دهد).
+- پس از اجرا، `start.sh` آی‌پی شبکه/VPS، پورت و اطلاعات ورود مدیر را چاپ می‌کند.
 - PID: `run/gunicorn.pid` — لاگ‌ها: `logs/access.log` و `logs/error.log`.
 - تنظیم پورت/میزبان/workerها در `.env`:
 
@@ -97,9 +103,65 @@ python manage.py runserver
 
 ```bash
 sudo bash deployment/install_systemd.sh
-systemctl status django_health.service
-journalctl -u django_health.service -f
+systemctl status health-companion.service
+journalctl -u health-companion.service -f
 ```
+
+### ۳٫۵ حذف کامل پروژه
+
+```bash
+bash uninstall.sh              # با پرسش تأیید
+bash uninstall.sh --keep-data  # پشتیبان‌گیری از db.sqlite3، media/ و .env و سپس حذف
+bash uninstall.sh --yes        # بدون پرسش تأیید (برای اسکریپت/اتوماسیون)
+```
+
+`uninstall.sh` سرویس gunicorn را متوقف می‌کند، سرویس systemd را (در صورت
+دسترسی کافی) غیرفعال و حذف می‌کند، در صورت درخواست از داده‌ها در پوشهٔ خانه
+پشتیبان می‌گیرد و سپس کل پوشهٔ پروژه — شامل `.venv`، دیتابیس، مدیا، لاگ‌ها،
+فایل‌های استاتیک و کد — را پاک می‌کند. بدون `--keep-data` همهٔ داده‌ها برای
+همیشه حذف می‌شوند.
+
+### ۳٫۶ اجرا روی شبکهٔ محلی (LAN) و سرور VPS
+
+این پروژه برای اجرا روی `0.0.0.0` آماده است؛ فقط باید پورت در فایروال باز باشد:
+
+```bash
+bash install.sh
+./start.sh
+
+# اگر فایروال فعال است (Ubuntu/Debian):
+sudo ufw allow 8001/tcp
+```
+
+سپس از هر دستگاه دیگر در شبکه:
+
+```
+http://<LAN-IP>:8001/
+```
+
+و روی VPS:
+
+```
+http://<SERVER-PUBLIC-IP>:8001/
+```
+
+`install.sh` و `start.sh` آی‌پی محلی و عمومی را خودکار تشخیص می‌دهند و همراه با
+پورت، کاربر `admin` و گذرواژهٔ `admin+123` نمایش می‌دهند.
+
+**رفع خطای `Bad Request (400)`**: این خطا زمانی رخ می‌دهد که دامنه/آی‌پی
+درخواست در `DJANGO_ALLOWED_HOSTS` نباشد. مقدار پیش‌فرض `*` است و باید در `.env`
+همان مقدار بماند:
+
+```bash
+grep '^DJANGO_ALLOWED_HOSTS=' .env
+# خروجی مورد انتظار: DJANGO_ALLOWED_HOSTS=*
+./restart.sh
+```
+
+برای امنیت بیشتر می‌توانید `*` را با فهرست دقیق دامنه/آی‌پی جایگزین کنید؛
+آی‌پی‌های محلی سرور به‌صورت خودکار به فهرست اضافه می‌شوند. در حالت systemd هم
+`deployment/install_systemd.sh` مقدار `DJANGO_ALLOWED_HOSTS` را از `.env` به
+سرویس منتقل می‌کند.
 
 ---
 
@@ -108,7 +170,7 @@ journalctl -u django_health.service -f
 ```
 health/
 ├── manage.py
-├── install.sh · start.sh · stop.sh · restart.sh
+├── install.sh · start.sh · stop.sh · restart.sh · uninstall.sh
 ├── .env.example · requirements.txt · wheels/
 ├── config/
 │   ├── settings/{base,dev,prod}.py   # تنظیمات پایه/توسعه/تولید
@@ -127,7 +189,7 @@ health/
 ├── static/           # CSS/JS/فونت/کتابخانه‌های محلی + PWA
 ├── media/            # فایل‌های آپلودی
 ├── docs/             # همین مستندات (fa.md, en.md)
-└── deployment/       # اسکریپت systemd
+└── deployment/       # اسکریپت systemd + نمایش اطلاعات دسترسی
 ```
 
 ---
@@ -158,7 +220,7 @@ health/
 |---|---|---|
 | `DJANGO_SECRET_KEY` | تصادفی | کلید امنیتی (الزامی در تولید) |
 | `DJANGO_DEBUG` | 0 در prod | حالت اشکال‌زدایی |
-| `DJANGO_ALLOWED_HOSTS` | localhost,… | دامنه/آی‌پی‌های مجاز (با کاما) |
+| `DJANGO_ALLOWED_HOSTS` | `*` | دامنه/آی‌پی‌های مجاز (با کاما)؛ `*` برای LAN/VPS بدون خطای 400 |
 | `DATABASE_URL` | sqlite | `sqlite:///db.sqlite3` یا `postgres://…` |
 | `APP_HOST` / `APP_PORT` | 0.0.0.0 / 8001 | آدرس bind گونیکورن |
 | `GUNICORN_WORKERS` | 3 | تعداد worker |

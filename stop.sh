@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# سلامت‌یار — توقف سرویس gunicorn
+# Health Companion - stop the gunicorn service
 # =============================================================================
 set -euo pipefail
 
@@ -10,18 +10,18 @@ cd "$SCRIPT_DIR"
 PIDFILE="run/gunicorn.pid"
 
 if [ ! -f "$PIDFILE" ]; then
-    echo "[ok] فایل PID وجود ندارد؛ سرویسی در حال اجرا نیست."
+    echo "[ok] PID file not found; the service is not running."
     exit 0
 fi
 
 PID="$(cat "$PIDFILE" 2>/dev/null || true)"
 if [ -z "${PID}" ] || ! kill -0 "$PID" 2>/dev/null; then
-    echo "[ok] سرویس در حال اجرا نیست (PID قدیمی پاک شد)."
+    echo "[ok] The service is not running (stale PID file removed)."
     rm -f "$PIDFILE"
     exit 0
 fi
 
-echo "[info] توقف سرویس (PID $PID) ..."
+echo "[info] Stopping the service (PID $PID) ..."
 kill -TERM "$PID" 2>/dev/null || true
 for _ in $(seq 1 20); do
     if ! kill -0 "$PID" 2>/dev/null; then
@@ -30,8 +30,8 @@ for _ in $(seq 1 20); do
     sleep 0.5
 done
 if kill -0 "$PID" 2>/dev/null; then
-    echo "[warn] سرویس به آرامی متوقف نشد؛ ارسال SIGKILL ..."
+    echo "[warn] Graceful shutdown timed out; sending SIGKILL ..."
     kill -KILL "$PID" 2>/dev/null || true
 fi
 rm -f "$PIDFILE"
-echo "[ok] سلامت‌یار متوقف شد."
+echo "[ok] Health Companion stopped."

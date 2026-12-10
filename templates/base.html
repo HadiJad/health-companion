@@ -5,9 +5,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0d9488">
-    <meta name="description" content="{{ 'سلامت‌یار — ردیاب جامع شخصی سلامت'|tr }}">
+    <meta name="description" content="{{ 'Health Companion — ردیاب جامع شخصی سلامت'|tr }}">
     <meta name="csrf-token" content="{{ csrf_token }}">
-    <title>{% block title %}سلامت‌یار{% endblock %}</title>
+    <title>{% block title %}Health Companion{% endblock %}</title>
     <script>(function(){var t=null;try{t=localStorage.getItem('theme')}catch(e){}if(t!=='dark'&&t!=='light')t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;document.documentElement.dataset.bsTheme=t;})()</script>
     <link rel="icon" type="image/png" sizes="192x192" href="{% static 'images/icons/icon-192.png' %}">
     <link rel="apple-touch-icon" href="{% static 'images/icons/icon-192.png' %}">
@@ -26,7 +26,7 @@
         <div class="container">
             <a class="navbar-brand d-flex align-items-center gap-2" href="{% url 'dashboard:home' %}">
                 <span class="brand-badge" aria-hidden="true">🫀</span>
-                <span class="brand-name">سلامت‌یار</span>
+                <span class="brand-name">Health Companion</span>
             </a>
 
             <div class="d-flex align-items-center gap-1 app-topbar-tools">
@@ -128,7 +128,7 @@
 </main>
 
 <footer class="app-footer text-center py-3 border-top">
-    <small class="text-muted">سلامت‌یار — ردیاب جامع شخصی سلامت؛ کاملاً آفلاین و روی دستگاه شما.</small>
+    <small class="text-muted">Health Companion — ردیاب جامع شخصی سلامت؛ کاملاً آفلاین و روی دستگاه شما.</small>
 </footer>
 
 <script src="{% static 'vendor/js/htmx.min.js' %}"></script>

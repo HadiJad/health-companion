@@ -1,4 +1,4 @@
-"""WSGI config for سلامت‌یار project."""
+"""WSGI config for Health Companion project."""
 
 import os
 

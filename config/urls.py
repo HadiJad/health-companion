@@ -1,12 +1,12 @@
-"""فایل اصلی مسیریابی پروژه سلامت‌یار."""
+"""فایل اصلی مسیریابی پروژه Health Companion."""
 
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
-admin.site.site_header = "مدیریت سلامت‌یار"
-admin.site.site_title = "سلامت‌یار"
+admin.site.site_header = "مدیریت Health Companion"
+admin.site.site_title = "Health Companion"
 admin.site.index_title = "پنل مدیریت"
 
 urlpatterns = [

@@ -32,16 +32,16 @@ EN: dict[str, str] = {
     "کالری کل (کیلوکالری)": "Total calories (kcal)",
     "کالری/۱۰۰گرم": "Calories/100g",
     # ------------------------------------------------------------------ برند و منو
-    "سلامت‌یار": "Salamatyar",
-    "سلامت‌یار — ردیاب جامع شخصی سلامت": "Salamatyar — Personal Health Tracker",
-    "سلامت‌یار — ردیاب جامع شخصی سلامت؛ کاملاً آفلاین و روی دستگاه شما.": (
-        "Salamatyar — your personal health tracker; fully offline, on your device."
+    "Health Companion": "Health Companion",
+    "Health Companion — ردیاب جامع شخصی سلامت": "Health Companion — Personal Health Tracker",
+    "Health Companion — ردیاب جامع شخصی سلامت؛ کاملاً آفلاین و روی دستگاه شما.": (
+        "Health Companion — your personal health tracker; fully offline, on your device."
     ),
     "داشبورد": "Dashboard",
     "ثبت روزانه": "Daily Log",
     "گزارش‌ها": "Reports",
     "مدیریت": "Admin",
-    "مدیریت سلامت‌یار": "Salamatyar administration",
+    "مدیریت Health Companion": "Health Companion administration",
     "پنل مدیریت": "Administration panel",
     "حساب‌های کاربری": "User accounts",
     "ردیابی سلامت": "Health tracking",
@@ -54,8 +54,8 @@ EN: dict[str, str] = {
     "انگلیسی": "English",
     "زبان": "Language",
     # ------------------------------------------------------------------ ورود
-    "ورود | سلامت‌یار": "Sign in | Salamatyar",
-    "ورود به سلامت‌یار": "Sign in to Salamatyar",
+    "ورود | Health Companion": "Sign in | Health Companion",
+    "ورود به Health Companion": "Sign in to Health Companion",
     "ردیاب جامع شخصی سلامت": "Personal health tracker",
     "نام کاربری": "Username",
     "گذرواژه": "Password",
@@ -63,7 +63,7 @@ EN: dict[str, str] = {
     "این حساب غیرفعال است.": "This account is inactive.",
     "حساب کاربری فقط توسط مدیر ساخته می‌شود.": "User accounts are created by the administrator only.",
     # ------------------------------------------------------------------ پروفایل
-    "پروفایل من | سلامت‌یار": "My profile | Salamatyar",
+    "پروفایل من | Health Companion": "My profile | Health Companion",
     "پروفایل من": "My profile",
     "پروفایل": "Profile",
     "بستن": "Close",
@@ -93,13 +93,13 @@ EN: dict[str, str] = {
     "زن": "Female",
     "سایر": "Other",
     # ------------------------------------------------------------------ تغییر گذرواژه
-    "تغییر گذرواژه | سلامت‌یار": "Change password | Salamatyar",
+    "تغییر گذرواژه | Health Companion": "Change password | Health Companion",
     "🔑 تغییر گذرواژه": "🔑 Change password",
     "گذرواژه فعلی": "Current password",
     "گذرواژه جدید": "New password",
     "تأیید گذرواژه جدید": "Confirm new password",
     "ذخیره گذرواژه جدید": "Save new password",
-    "گذرواژه تغییر کرد | سلامت‌یار": "Password changed | Salamatyar",
+    "گذرواژه تغییر کرد | Health Companion": "Password changed | Health Companion",
     "گذرواژه شما با موفقیت تغییر کرد": "Your password was changed successfully",
     "گذرواژه شما با موفقیت تغییر کرد.": "Your password was changed successfully.",
     "خوش برگشتید!": "Welcome back!",
@@ -107,7 +107,7 @@ EN: dict[str, str] = {
     "پروفایل با موفقیت به‌روزرسانی شد.": "Profile updated successfully.",
     "بازگشت به داشبورد": "Back to dashboard",
     # ------------------------------------------------------------------ داشبورد
-    "داشبورد | سلامت‌یار": "Dashboard | Salamatyar",
+    "داشبورد | Health Companion": "Dashboard | Health Companion",
     "سلام،": "Hello,",
     "امروز:": "Today:",
     "💧 ثبت آب": "💧 Log water",
@@ -164,7 +164,7 @@ EN: dict[str, str] = {
     "» شروع کنید.": "”.",
     "ویرایش": "Edit",
     "حذف": "Delete",
-    "حذف | سلامت‌یار": "Delete | Salamatyar",
+    "حذف | Health Companion": "Delete | Health Companion",
     "از حذف این رکورد مطمئن هستید؟": "Are you sure you want to delete this record?",
     "بله، حذف کن": "Yes, delete",
     "آخرین رکوردهای ثبت‌شده شما": "Your latest saved records",
@@ -325,7 +325,7 @@ EN: dict[str, str] = {
     "صرف نظر شد": "Skipped",
     "در انتظار": "Pending",
     # ------------------------------------------------------------------ گزارش‌ها
-    "گزارش‌ها | سلامت‌یار": "Reports | Salamatyar",
+    "گزارش‌ها | Health Companion": "Reports | Health Companion",
     "گزارش هر بخش با فیلترهای کامل و خروجی CSV": (
         "Detailed reports with full filters and CSV export"
     ),
@@ -399,7 +399,7 @@ EN: dict[str, str] = {
     "سطح": "Level",
     "سطح (۱-۱۰)": "Level (1–10)",
     # ------------------------------------------------------------------ آفلاین
-    "آفلاین | سلامت‌یار": "Offline | Salamatyar",
+    "آفلاین | Health Companion": "Offline | Health Companion",
     "در حالت آفلاین هستید": "You are offline",
     "اتصال اینترنت قطع است و این صفحه در کش ذخیره نشده است. وقتی آنلاین شدید، دوباره تلاش کنید.": (
         "You are disconnected and this page is not cached. Try again when you are online."

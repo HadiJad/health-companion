@@ -1,4 +1,4 @@
-# سلامت‌یار 🫀 — Salamatyar
+# Health Companion 🫀 — health-companion
 
 ردیاب جامع شخصی سلامت، **کاملاً آفلاین** و **دو‌زبانه (فارسی/انگلیسی)**.
 ثبت روزانهٔ وزن، آب، غذا، ورزش، خواب، دارو/مکمل و استرس — همراه داشبورد
@@ -38,6 +38,26 @@ bash install.sh
 - اجرا/توقف: `./start.sh` · `./stop.sh` · `./restart.sh`
 - تنظیم پورت/میزبان/دیتابیس: فایل `.env`
 - لاگ‌ها: `logs/` — PID: `run/gunicorn.pid`
+- پس از نصب/اجرا، **آی‌پی شبکه/VPS، پورت، کاربر و گذرواژهٔ مدیر** چاپ می‌شود.
+
+### اجرا روی شبکهٔ محلی (LAN) و سرور VPS
+
+پروژه روی `0.0.0.0:8001` گوش می‌دهد؛ برای دسترسی از دستگاه‌های دیگر فقط پورت را
+در فایروال باز کنید:
+
+```bash
+sudo ufw allow 8001/tcp     # Ubuntu/Debian (در صورت فعال بودن فایروال)
+```
+
+سپس:
+
+- LAN: `http://<LAN-IP>:8001/`
+- VPS: `http://<SERVER-PUBLIC-IP>:8001/`
+
+مقدار پیش‌فرض `DJANGO_ALLOWED_HOSTS=*` است و از خطای `Bad Request (400)` جلوگیری
+می‌کند. اگر دامنه/آی‌پی مشخصی دارید، می‌توانید `*` را با فهرست آن‌ها در `.env`
+جایگزین کنید (آی‌پی‌های محلی سرور خودکار اضافه می‌شوند) و سپس `./restart.sh`
+را اجرا کنید.
 
 شخصی‌سازی حساب مدیر هنگام نصب:
 
@@ -67,6 +87,9 @@ python manage.py runserver
 |---|---|
 | `bash install.sh` | نصب کامل آفلاین + ساخت مدیر `admin` |
 | `./start.sh` / `./stop.sh` / `./restart.sh` | مدیریت سرویس gunicorn |
+| `bash uninstall.sh` | حذف کامل پروژه (با تأیید) |
+| `bash uninstall.sh --keep-data` | پشتیبان‌گیری از دیتابیس/مدیا و سپس حذف کامل |
+| `bash uninstall.sh --yes` | حذف کامل بدون پرسش تأیید |
 | `python manage.py create_admin` | ساخت/اطمینان از حساب مدیر |
 | `python manage.py create_admin --reset` | بازنشانی گذرواژهٔ مدیر |
 | `python manage.py seed_demo` | دادهٔ نمونه (`--fresh` برای بازسازی) |
@@ -96,9 +119,24 @@ apps/
 templates/     قالب‌ها
 static/        CSS/JS/فونت/vendors + PWA
 docs/          مستندات فارسی و انگلیسی
-install.sh · start.sh · stop.sh · restart.sh
+install.sh · start.sh · stop.sh · restart.sh · uninstall.sh
 wheels/        بسته‌های آفلاین pip
 ```
+
+---
+
+## حذف کامل پروژه
+
+```bash
+bash uninstall.sh              # با پرسش تأیید
+bash uninstall.sh --keep-data  # پشتیبان‌گیری از db.sqlite3، media/ و .env در پوشهٔ خانه، سپس حذف
+bash uninstall.sh --yes        # بدون پرسش تأیید
+```
+
+این اسکریپت سرویس gunicorn و سرویس systemd (در صورت وجود) را متوقف و حذف
+می‌کند و سپس کل پوشهٔ پروژه — شامل `.venv`، دیتابیس، مدیا، لاگ‌ها، فایل‌های
+استاتیک و کد — را پاک می‌کند. بدون `--keep-data` همهٔ داده‌ها برای همیشه حذف
+می‌شوند.
 
 ---
 
