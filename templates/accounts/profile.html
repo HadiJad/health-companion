@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load jalali_tags %}
+{% load jalali_tags i18n_tags %}
 
 {% block title %}پروفایل من | سلامت‌یار{% endblock %}
 
@@ -43,14 +43,14 @@
         <div>
             <div class="card-form-note">سن محاسبه‌شده</div>
             <div class="h5 mb-0">
-                {% if profile and profile.age is not None %}{{ profile.age|fa_digits }} سال{% else %}—{% endif %}
+                {% if profile and profile.age is not None %}{{ profile.age|fa_digits }} <span>{{ "سال"|tr }}</span>{% else %}—{% endif %}
             </div>
         </div>
         <div class="vr d-none d-md-block"></div>
         <div>
             <div class="card-form-note">قد</div>
             <div class="h5 mb-0">
-                {% if profile and profile.height_cm %}{{ profile.height_cm|fa_digits }} سانتی‌متر{% else %}—{% endif %}
+                {% if profile and profile.height_cm %}{{ profile.height_cm|localnumber }} <span>{{ "سانتی‌متر"|tr }}</span>{% else %}—{% endif %}
             </div>
         </div>
         {% if profile and profile.birth_date %}

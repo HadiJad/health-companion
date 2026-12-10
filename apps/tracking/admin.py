@@ -6,7 +6,8 @@
 
 from django.contrib import admin
 
-from apps.jalali_utils import jalali_datetime, to_persian_digits
+from apps.localization.dates import local_datetime
+from apps.localization.formatting import local_digits
 
 from .models import (
     ExerciseLog,
@@ -33,7 +34,7 @@ class ProfileAdmin(admin.ModelAdmin):
 
     @admin.display(description="تاریخ تولد (شمسی)", ordering="birth_date")
     def birth_date_jalali(self, obj: Profile) -> str:
-        return jalali_datetime(obj.birth_date) if obj.birth_date else "—"
+        return local_datetime(obj.birth_date) if obj.birth_date else "—"
 
 
 @admin.register(WeightLog)
@@ -44,7 +45,7 @@ class WeightLogAdmin(admin.ModelAdmin):
 
     @admin.display(description="زمان اندازه‌گیری", ordering="measured_at")
     def measured_at_jalali(self, obj: WeightLog) -> str:
-        return jalali_datetime(obj.measured_at)
+        return local_datetime(obj.measured_at)
 
 
 @admin.register(WaterLog)
@@ -55,7 +56,7 @@ class WaterLogAdmin(admin.ModelAdmin):
 
     @admin.display(description="زمان ثبت", ordering="logged_at")
     def logged_at_jalali(self, obj: WaterLog) -> str:
-        return jalali_datetime(obj.logged_at)
+        return local_datetime(obj.logged_at)
 
 
 @admin.register(Ingredient)
@@ -66,7 +67,7 @@ class IngredientAdmin(admin.ModelAdmin):
 
     @admin.display(description="زمان ایجاد", ordering="created_at")
     def created_at_jalali(self, obj: Ingredient) -> str:
-        return jalali_datetime(obj.created_at)
+        return local_datetime(obj.created_at)
 
 
 class FoodIngredientInline(admin.TabularInline):
@@ -84,7 +85,7 @@ class FoodLogAdmin(admin.ModelAdmin):
 
     @admin.display(description="زمان ثبت", ordering="logged_at")
     def logged_at_jalali(self, obj: FoodLog) -> str:
-        return jalali_datetime(obj.logged_at)
+        return local_datetime(obj.logged_at)
 
 
 @admin.register(ExerciseLog)
@@ -98,7 +99,7 @@ class ExerciseLogAdmin(admin.ModelAdmin):
 
     @admin.display(description="شروع", ordering="start_time")
     def start_time_jalali(self, obj: ExerciseLog) -> str:
-        return jalali_datetime(obj.start_time)
+        return local_datetime(obj.start_time)
 
 
 @admin.register(SleepLog)
@@ -109,11 +110,11 @@ class SleepLogAdmin(admin.ModelAdmin):
 
     @admin.display(description="خوابیدن", ordering="bedtime")
     def bedtime_jalali(self, obj: SleepLog) -> str:
-        return jalali_datetime(obj.bedtime)
+        return local_datetime(obj.bedtime)
 
     @admin.display(description="بیداری", ordering="wake_time")
     def wake_time_jalali(self, obj: SleepLog) -> str:
-        return jalali_datetime(obj.wake_time)
+        return local_datetime(obj.wake_time)
 
 
 @admin.register(SupplementLog)
@@ -125,11 +126,11 @@ class SupplementLogAdmin(admin.ModelAdmin):
     @admin.display(description="دوز")
     def dosage_display(self, obj: SupplementLog) -> str:
         label = obj.get_unit_display()
-        return f"{to_persian_digits(obj.dosage)} {label}" if label else to_persian_digits(obj.dosage)
+        return f"{local_digits(obj.dosage)} {label}" if label else local_digits(obj.dosage)
 
     @admin.display(description="مصرف واقعی", ordering="taken_at")
     def taken_at_jalali(self, obj: SupplementLog) -> str:
-        return jalali_datetime(obj.taken_at) if obj.taken_at else "—"
+        return local_datetime(obj.taken_at) if obj.taken_at else "—"
 
 
 @admin.register(StressLog)
@@ -140,4 +141,4 @@ class StressLogAdmin(admin.ModelAdmin):
 
     @admin.display(description="زمان ثبت", ordering="logged_at")
     def logged_at_jalali(self, obj: StressLog) -> str:
-        return jalali_datetime(obj.logged_at)
+        return local_datetime(obj.logged_at)

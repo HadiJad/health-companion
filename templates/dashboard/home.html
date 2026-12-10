@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static i18n_tags %}
 
 {% block title %}داشبورد | سلامت‌یار{% endblock %}
 
@@ -10,8 +10,8 @@
 {% block content %}
 <div class="d-flex align-items-end justify-content-between flex-wrap gap-2 mb-3">
     <div>
-        <h1 class="page-title mb-1">سلام، {{ greeting_name }} 👋</h1>
-        <p class="page-subtitle mb-0">امروز: {{ today_jalali }}</p>
+        <h1 class="page-title mb-1"><span>{{ "سلام،"|tr }}</span> {{ greeting_name }} 👋</h1>
+        <p class="page-subtitle mb-0"><span>{{ "امروز:"|tr }}</span> {{ today_jalali }}</p>
     </div>
     <div class="d-flex gap-2 flex-wrap">
         <a class="btn btn-sm btn-brand" href="{% url 'tracking:water_create' %}">💧 ثبت آب</a>
@@ -62,11 +62,11 @@
                             <div class="stat-goal">آب امروز</div>
                             <div class="tile-icon tile-water" aria-hidden="true">💧</div>
                         </div>
-                        <div class="stat-value">{{ summary.water_ml }} <span class="stat-unit">میلی‌لیتر</span></div>
+                        <div class="stat-value">{{ summary.water_ml|localdigits }} <span class="stat-unit">{{ "میلی‌لیتر"|tr }}</span></div>
                         <div class="progress" role="progressbar" aria-label="پیشرفت آب">
                             <div class="progress-bar" style="width: {{ summary.water_pct }}%; background: var(--water)"></div>
                         </div>
-                        <div class="stat-goal">هدف: {{ summary.water_goal_ml }} میلی‌لیتر</div>
+                        <div class="stat-goal"><span>{{ "هدف:"|tr }}</span> {{ summary.water_goal_ml|localdigits }} <span>{{ "میلی‌لیتر"|tr }}</span></div>
                     </div>
                 </div>
             </div>
@@ -78,11 +78,11 @@
                             <div class="stat-goal">کالری امروز</div>
                             <div class="tile-icon tile-food" aria-hidden="true">🍲</div>
                         </div>
-                        <div class="stat-value">{{ summary.calories }} <span class="stat-unit">کیلوکالری</span></div>
+                        <div class="stat-value">{{ summary.calories|localdigits }} <span class="stat-unit">{{ "کیلوکالری"|tr }}</span></div>
                         <div class="progress" role="progressbar" aria-label="پیشرفت کالری">
                             <div class="progress-bar" style="width: {{ summary.calorie_pct }}%; background: var(--food)"></div>
                         </div>
-                        <div class="stat-goal">هدف: {{ summary.calorie_goal }} کیلوکالری</div>
+                        <div class="stat-goal"><span>{{ "هدف:"|tr }}</span> {{ summary.calorie_goal|localdigits }} <span>{{ "کیلوکالری"|tr }}</span></div>
                     </div>
                 </div>
             </div>
@@ -94,7 +94,7 @@
                             <div class="stat-goal">ورزش امروز</div>
                             <div class="tile-icon tile-exercise" aria-hidden="true">🏃</div>
                         </div>
-                        <div class="stat-value">{{ summary.exercise_minutes }} <span class="stat-unit">دقیقه</span></div>
+                        <div class="stat-value">{{ summary.exercise_minutes|localdigits }} <span class="stat-unit">{{ "دقیقه"|tr }}</span></div>
                         <div class="progress" role="progressbar" aria-label="پیشرفت ورزش">
                             <div class="progress-bar" style="width: {{ summary.exercise_pct }}%; background: var(--exercise)"></div>
                         </div>
@@ -111,7 +111,7 @@
                             <div class="tile-icon tile-sleep" aria-hidden="true">🌙</div>
                         </div>
                         <div class="stat-value">
-                            {% if summary.sleep_hours %}{{ summary.sleep_hours }} <span class="stat-unit">ساعت</span>
+                            {% if summary.sleep_hours %}{{ summary.sleep_hours|localnumber:"1" }} <span class="stat-unit">{{ "ساعت"|tr }}</span>
                             {% else %}—{% endif %}
                         </div>
                         <div class="progress" role="progressbar" aria-label="خواب ۸ ساعته">
@@ -130,11 +130,11 @@
                             <div class="tile-icon tile-med" aria-hidden="true">💊</div>
                         </div>
                         <div class="stat-value">
-                            {{ summary.meds.taken }} <span class="stat-unit">تا مصرف شد</span>
+                            {{ summary.meds.taken|localdigits }} <span class="stat-unit">{{ "تا مصرف شد"|tr }}</span>
                         </div>
                         <div class="mt-1 d-flex gap-2 flex-wrap">
-                            <span class="badge badge-soft badge-med">در انتظار: {{ summary.meds.pending }}</span>
-                            <span class="badge badge-soft badge-stress">صرف‌نظر: {{ summary.meds.skipped }}</span>
+                            <span class="badge badge-soft badge-med"><span>{{ "در انتظار:"|tr }}</span> {{ summary.meds.pending|localdigits }}</span>
+                            <span class="badge badge-soft badge-stress"><span>{{ "صرف‌نظر:"|tr }}</span> {{ summary.meds.skipped|localdigits }}</span>
                         </div>
                         <a class="btn btn-sm btn-outline-secondary mt-auto" href="{% url 'tracking:supplement_create' %}">+ ثبت دارو</a>
                     </div>
@@ -225,7 +225,7 @@
                     labels: data.weight.labels,
                     datasets: [
                         {
-                            label: 'وزن (کیلوگرم)',
+                            label: '{{ "وزن (کیلوگرم)"|tr|escapejs }}',
                             data: data.weight.weight,
                             borderColor: '#0d9488',
                             backgroundColor: 'rgba(13,148,136,.08)',
@@ -250,9 +250,9 @@
                 type: 'bar',
                 data: {
                     labels: data.water.labels,
-                    datasets: [{label: 'میلی‌لیتر', data: data.water.amounts, backgroundColor: 'rgba(59,130,246,.65)', borderRadius: 6}]
+                    datasets: [{label: '{{ "میلی‌لیتر"|tr|escapejs }}', data: data.water.amounts, backgroundColor: 'rgba(59,130,246,.65)', borderRadius: 6}]
                 },
-                options: baseOptions('میلی‌لیتر')
+                options: baseOptions('{{ "میلی‌لیتر"|tr|escapejs }}')
             });
         }
 
@@ -262,9 +262,9 @@
                 type: 'bar',
                 data: {
                     labels: data.sleep.labels,
-                    datasets: [{label: 'ساعت', data: data.sleep.hours, backgroundColor: 'rgba(99,102,241,.65)', borderRadius: 6}]
+                    datasets: [{label: '{{ "ساعت"|tr|escapejs }}', data: data.sleep.hours, backgroundColor: 'rgba(99,102,241,.65)', borderRadius: 6}]
                 },
-                options: baseOptions('ساعت')
+                options: baseOptions('{{ "ساعت"|tr|escapejs }}')
             });
         }
 
@@ -274,9 +274,9 @@
                 type: 'bar',
                 data: {
                     labels: data.exercise.labels,
-                    datasets: [{label: 'دقیقه', data: data.exercise.minutes, backgroundColor: 'rgba(139,92,246,.65)', borderRadius: 6}]
+                    datasets: [{label: '{{ "دقیقه"|tr|escapejs }}', data: data.exercise.minutes, backgroundColor: 'rgba(139,92,246,.65)', borderRadius: 6}]
                 },
-                options: baseOptions('دقیقه')
+                options: baseOptions('{{ "دقیقه"|tr|escapejs }}')
             });
         }
 
@@ -286,9 +286,9 @@
                 type: 'line',
                 data: {
                     labels: data.stress.labels,
-                    datasets: [{label: 'سطح استرس', data: data.stress.levels, borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,.08)', fill: true, tension: .35, borderWidth: 2, pointRadius: 3, spanGaps: true}]
+                    datasets: [{label: '{{ "سطح استرس"|tr|escapejs }}', data: data.stress.levels, borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,.08)', fill: true, tension: .35, borderWidth: 2, pointRadius: 3, spanGaps: true}]
                 },
-                options: baseOptions('سطح (۱-۱۰)')
+                options: baseOptions('{{ "سطح (۱-۱۰)"|tr|escapejs }}')
             });
         }
 
@@ -299,7 +299,7 @@
                 data: {
                     labels: data.meals.labels,
                     datasets: [{
-                        label: 'کیلوکالری',
+                        label: '{{ "کیلوکالری"|tr|escapejs }}',
                         data: data.meals.calories,
                         backgroundColor: ['#0d9488', '#f59e0b', '#8b5cf6', '#3b82f6'],
                         borderColor: '#ffffff', borderWidth: 2

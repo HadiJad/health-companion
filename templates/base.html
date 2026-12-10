@@ -1,18 +1,24 @@
-{% load static %}
+{% load static i18n_tags %}
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="{{ LANGUAGE_CODE|default:'fa' }}" dir="{% if LANGUAGE_BIDI %}rtl{% else %}ltr{% endif %}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0d9488">
-    <meta name="description" content="سلامت‌یار — ردیاب جامع شخصی سلامت">
+    <meta name="description" content="{{ 'سلامت‌یار — ردیاب جامع شخصی سلامت'|tr }}">
     <meta name="csrf-token" content="{{ csrf_token }}">
     <title>{% block title %}سلامت‌یار{% endblock %}</title>
+    <script>(function(){var t=null;try{t=localStorage.getItem('theme')}catch(e){}if(t!=='dark'&&t!=='light')t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;document.documentElement.dataset.bsTheme=t;})()</script>
     <link rel="icon" type="image/png" sizes="192x192" href="{% static 'images/icons/icon-192.png' %}">
     <link rel="apple-touch-icon" href="{% static 'images/icons/icon-192.png' %}">
     <link rel="manifest" href="{% static 'manifest.json' %}">
+    {% if LANGUAGE_BIDI %}
     <link rel="stylesheet" href="{% static 'vendor/css/bootstrap.rtl.min.css' %}">
+    {% else %}
+    <link rel="stylesheet" href="{% static 'vendor/css/bootstrap.min.css' %}">
+    {% endif %}
     <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    <link rel="stylesheet" href="{% static 'css/theme.css' %}">
 </head>
 <body>
 <header class="app-header">
@@ -22,10 +28,52 @@
                 <span class="brand-badge" aria-hidden="true">🫀</span>
                 <span class="brand-name">سلامت‌یار</span>
             </a>
+
+            <div class="d-flex align-items-center gap-1 app-topbar-tools">
+                <div class="app-clock d-none d-sm-flex" aria-live="off">
+                    <span class="app-clock-time" id="live-clock-time">{{ CURRENT_TIME_DISPLAY }}</span>
+                    <span class="app-clock-date" id="live-clock-date">{{ CURRENT_DATE_DISPLAY }}</span>
+                </div>
+
+                <div class="dropdown">
+                    <button type="button" class="btn btn-sm theme-toggle" data-bs-toggle="dropdown"
+                            aria-expanded="false" aria-label="تغییر زبان" title="تغییر زبان">🌐</button>
+                    <ul class="dropdown-menu dropdown-menu-end app-lang-menu">
+                        <li>
+                            <form method="post" action="{% url 'set_language' %}" class="m-0">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                <button type="submit" name="language" value="fa"
+                                        class="dropdown-item d-flex align-items-center gap-2 {% if LANGUAGE_CODE == 'fa' %}active{% endif %}">
+                                    <span aria-hidden="true">🇮🇷</span> فارسی
+                                    {% if LANGUAGE_CODE == 'fa' %}<span class="ms-auto" aria-hidden="true">✓</span>{% endif %}
+                                </button>
+                            </form>
+                        </li>
+                        <li>
+                            <form method="post" action="{% url 'set_language' %}" class="m-0">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                <button type="submit" name="language" value="en"
+                                        class="dropdown-item d-flex align-items-center gap-2 {% if LANGUAGE_CODE == 'en' %}active{% endif %}">
+                                    <span aria-hidden="true">🇬🇧</span> English
+                                    {% if LANGUAGE_CODE == 'en' %}<span class="ms-auto" aria-hidden="true">✓</span>{% endif %}
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+
+                <button type="button" class="btn btn-sm theme-toggle" data-theme-toggle aria-label="تغییر حالت روشن/تیره">🌙</button>
+
+                {% if user.is_authenticated %}
+                <button class="navbar-toggler ms-1" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="باز و بسته کردن منو">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                {% endif %}
+            </div>
+
             {% if user.is_authenticated %}
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="باز و بسته کردن منو">
-                <span class="navbar-toggler-icon"></span>
-            </button>
             <div class="collapse navbar-collapse" id="mainNav">
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-lg-1">
                     <li class="nav-item"><a class="nav-link {% if nav_active == 'dashboard' %}active{% endif %}" href="{% url 'dashboard:home' %}">داشبورد</a></li>
@@ -85,8 +133,11 @@
 
 <script src="{% static 'vendor/js/htmx.min.js' %}"></script>
 <script src="{% static 'vendor/js/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'js/jalali_picker.js' %}" defer></script>
+<script src="{% static 'js/clock.js' %}" defer></script>
 {% block vendor_page_js %}{% endblock %}
-<script src="{% static 'js/app.js' %}"></script>
+<script src="{% static 'js/theme.js' %}" defer></script>
+<script src="{% static 'js/app.js' %}" defer></script>
 {% block page_js %}{% endblock %}
 </body>
 </html>

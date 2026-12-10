@@ -1,0 +1,141 @@
+/* =========================================================
+   سلامت‌یار — تم روشن/تیره
+   حالت روشن: مقدارهای پیش‌فرض در :root
+   حالت تیره: بازنویسی در [data-theme="dark"]
+   (اجزای بوت‌استرپ با data-bs-theme خودشان تیره می‌شوند)
+   ========================================================= */
+
+:root {
+    /* رنگ‌های پایه (مطابق مقادیر قبلی app.css) */
+    --bg: #f4f7f8;
+    --surface: #ffffff;
+    --ink: #1e293b;
+    --ink-soft: #64748b;
+    --line: #e2e8f0;
+    --tile-soft: #f1f5f9;
+    --brand-light: #ccfbf1;
+    --shadow-color: 15 23 42;
+
+    /* پس‌زمینه کاشی‌های آمار */
+    --tile-water-bg: #dbeafe;
+    --tile-food-bg: #fef3c7;
+    --tile-exercise-bg: #ede9fe;
+    --tile-sleep-bg: #e0e7ff;
+    --tile-med-bg: #d1fae5;
+    --tile-stress-bg: #fee2e2;
+
+    /* بج‌ها (پس‌زمینه + متن) */
+    --badge-water-bg: #dbeafe;   --badge-water-fg: #1d4ed8;
+    --badge-food-bg: #fef3c7;    --badge-food-fg: #92400e;
+    --badge-exercise-bg: #ede9fe; --badge-exercise-fg: #6d28d9;
+    --badge-sleep-bg: #e0e7ff;   --badge-sleep-fg: #4338ca;
+    --badge-med-bg: #d1fae5;     --badge-med-fg: #047857;
+    --badge-stress-bg: #fee2e2;  --badge-stress-fg: #b91c1c;
+
+    /* سایر سطوح */
+    --progress-bg: #eef2f5;
+    --ring-track: #e8eef2;
+
+    /* دکمه تغییر تم */
+    --toggle-bg: rgba(255, 255, 255, .12);
+    --toggle-fg: #f1f5f9;
+    --toggle-bg-hover: rgba(255, 255, 255, .22);
+}
+
+[data-theme="dark"] {
+    --bg: #0b1220;
+    --surface: #101a2c;
+    --ink: #e2e8f0;
+    --ink-soft: #94a3b8;
+    --line: #1e293b;
+    --tile-soft: #1e293b;
+    --brand-light: rgba(45, 212, 191, .15);
+    --shadow-color: 0 0 0;
+
+    --tile-water-bg: rgba(59, 130, 246, .18);
+    --tile-food-bg: rgba(245, 158, 11, .18);
+    --tile-exercise-bg: rgba(139, 92, 246, .18);
+    --tile-sleep-bg: rgba(99, 102, 241, .18);
+    --tile-med-bg: rgba(16, 185, 129, .18);
+    --tile-stress-bg: rgba(239, 68, 68, .18);
+
+    --badge-water-bg: rgba(59, 130, 246, .18);   --badge-water-fg: #93c5fd;
+    --badge-food-bg: rgba(245, 158, 11, .18);    --badge-food-fg: #fcd34d;
+    --badge-exercise-bg: rgba(139, 92, 246, .18); --badge-exercise-fg: #c4b5fd;
+    --badge-sleep-bg: rgba(99, 102, 241, .18);   --badge-sleep-fg: #a5b4fc;
+    --badge-med-bg: rgba(16, 185, 129, .18);     --badge-med-fg: #6ee7b7;
+    --badge-stress-bg: rgba(239, 68, 68, .18);   --badge-stress-fg: #fca5a5;
+
+    --progress-bg: rgba(148, 163, 184, .15);
+    --ring-track: rgba(148, 163, 184, .2);
+
+    --toggle-bg: rgba(255, 255, 255, .08);
+    --toggle-fg: #e2e8f0;
+    --toggle-bg-hover: rgba(255, 255, 255, .16);
+}
+
+/* ---------- دکمه تغییر تم ---------- */
+.theme-toggle {
+    background: var(--toggle-bg);
+    color: var(--toggle-fg);
+    border: none;
+    border-radius: 10px;
+    padding: .25rem .55rem;
+    font-size: 1rem;
+    line-height: 1.4;
+    cursor: pointer;
+}
+.theme-toggle:hover { background: var(--toggle-bg-hover); color: var(--toggle-fg); }
+
+/* =========================================================
+   ساعت و تاریخ زندهٔ سربرگ (دو‌زبانه)
+   ========================================================= */
+.app-topbar-tools {
+    flex-shrink: 0;
+}
+
+.app-clock {
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1.15;
+    padding: 0 .35rem;
+    color: #f1f5f9;
+    text-align: end;
+}
+
+.app-clock-time {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    font-size: .9rem;
+    letter-spacing: .02em;
+}
+
+.app-clock-date {
+    font-size: .68rem;
+    opacity: .78;
+    white-space: nowrap;
+}
+
+[dir="ltr"] .app-clock {
+    align-items: flex-start;
+    text-align: start;
+}
+
+.app-lang-menu {
+    min-width: 10.5rem;
+}
+
+.app-lang-menu .dropdown-item form,
+.app-lang-menu form {
+    margin: 0;
+}
+
+.app-lang-menu .dropdown-item.active,
+.app-lang-menu .dropdown-item:active {
+    color: inherit;
+    background-color: var(--tile-soft);
+}
+
+@media (max-width: 575.98px) {
+    .app-clock { display: none !important; }
+}

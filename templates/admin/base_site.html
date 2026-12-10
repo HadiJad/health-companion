@@ -1,0 +1,43 @@
+{% extends "admin/base.html" %}
+{% comment %}
+معمول‌سازی پنل مدیریت — تقویم شمسی، فونت و استایل پروژه در همهٔ صفحات پنل.
+این فایل جایگزین django/contrib/admin/templates/admin/base_site.html می‌شود.
+{% endcomment %}
+{% load static i18n_tags %}
+
+{% block title %}{{ title|tr }}{% if title %} | {% endif %}{{ site_title|tr }}{% endblock %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    {% if LANGUAGE_BIDI %}
+    <link rel="stylesheet" href="{% static 'vendor/css/bootstrap.rtl.min.css' %}">
+    {% else %}
+    <link rel="stylesheet" href="{% static 'vendor/css/bootstrap.min.css' %}">
+    {% endif %}
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    <link rel="stylesheet" href="{% static 'css/theme.css' %}">
+    <style>
+        select, input[type="text"], input[type="number"], input[type="time"], textarea {
+            font-family: 'Vazirmatn', Tahoma, sans-serif !important;
+        }
+        .vDateField, .vTimeField { min-width: 10rem; }
+        html[dir="ltr"] body { direction: ltr; }
+    </style>
+{% endblock %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <script src="{% static 'vendor/js/htmx.min.js' %}"></script>
+    <script src="{% static 'js/jalali_picker.js' %}"></script>
+    <script src="{% static 'js/theme.js' %}" defer></script>
+    <script src="{% static 'js/app.js' %}"></script>
+{% endblock %}
+
+{% block branding %}
+    <div id="site-name">
+        <a href="{% url 'admin:index' %}">
+            <span aria-hidden="true">🫀</span>
+            <span>سلامت‌یار</span>
+        </a>
+    </div>
+{% endblock %}

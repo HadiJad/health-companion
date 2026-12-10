@@ -1,4 +1,7 @@
-"""آزمون‌های احراز هویت و حساب کاربری: ثبت‌نام، ورود/خروج، گذرواژه و پروفایل."""
+"""آزمون‌های احراز هویت و حساب کاربری: ورود/خروج، گذرواژه و پروفایل.
+
+ثبت‌نام عمومی حذف شده است؛ حساب‌ها فقط توسط مدیر ساخته می‌شوند.
+"""
 
 from django.contrib import messages
 from django.contrib.auth import get_user_model
@@ -24,62 +27,6 @@ def flash_has(response, text: str) -> bool:
 class LoginSettingsTests(TestCase):
     def test_login_url_is_configured(self):
         self.assertEqual(reverse("accounts:login"), "/accounts/login/")
-
-
-class SignUpTests(TestCase):
-    def test_signup_page_loads(self):
-        r = self.client.get(reverse("accounts:signup"))
-        self.assertEqual(r.status_code, 200)
-        self.assertContains(r, "نام کاربری")
-        self.assertContains(r, "تأیید گذرواژه")
-
-    def test_signup_creates_user_profile_and_logs_in(self):
-        r = self.client.post(reverse("accounts:signup"), {
-            "username": "sara", "first_name": "سارا", "last_name": "جعفری",
-            "email": "sara@example.org", "password1": STRONG, "password2": STRONG,
-        })
-        self.assertEqual(r.status_code, 302)
-        self.assertEqual(r["Location"], reverse("accounts:profile"))
-        user = User.objects.get(username="sara")
-        self.assertEqual(user.first_name, "سارا")
-        self.assertEqual(user.email, "sara@example.org")
-        self.assertTrue(Profile.objects.filter(user=user).exists())  # سیگنال پروفایل ساخت
-        self.assertIn("خوش آمدید", get_flash(r)[0])
-        # ثبت‌نام کاربر را وارد کرده است
-        self.assertEqual(self.client.session.get("_auth_user_id"), str(user.pk))
-        r = self.client.get(reverse("dashboard:home"))
-        self.assertEqual(r.status_code, 200)
-
-    def test_signup_password_mismatch_rejected(self):
-        r = self.client.post(reverse("accounts:signup"), {
-            "username": "ali", "password1": STRONG, "password2": "different-pass-999",
-        })
-        self.assertEqual(r.status_code, 200)
-        self.assertEqual(User.objects.filter(username="ali").count(), 0)
-        form = r.context["form"] if r.context else None
-        if form is not None:
-            self.assertIn("password2", form.errors)
-
-    def test_signup_weak_password_rejected(self):
-        r = self.client.post(reverse("accounts:signup"), {
-            "username": "ali", "password1": "123", "password2": "123",
-        })
-        self.assertEqual(r.status_code, 200)
-        self.assertEqual(User.objects.filter(username="ali").count(), 0)
-
-    def test_signup_duplicate_username_rejected(self):
-        User.objects.create_user("dupe", password=STRONG)
-        r = self.client.post(reverse("accounts:signup"), {
-            "username": "dupe", "password1": STRONG, "password2": STRONG,
-        })
-        self.assertEqual(r.status_code, 200)
-        self.assertEqual(User.objects.filter(username="dupe").count(), 1)
-
-    def test_authenticated_user_redirects_away_from_signup(self):
-        user = User.objects.create_user("authed", password=STRONG)
-        self.client.force_login(user)
-        r = self.client.get(reverse("accounts:signup"))
-        self.assertEqual(r["Location"], reverse("dashboard:home"))
 
 
 class SignInOutTests(TestCase):

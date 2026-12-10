@@ -7,7 +7,7 @@
    - داده‌ی چارت (/data.json): network-first با fallback به آخرین داده
    ===================================================================== */
 
-const CACHE_VERSION = 'salamatyar-v1';
+const CACHE_VERSION = 'salamatyar-v2';
 
 const PRECACHE_URLS = [
   '/',
@@ -16,7 +16,12 @@ const PRECACHE_URLS = [
   '/static/manifest.json',
   '/static/css/app.css',
   '/static/js/app.js',
+  '/static/js/clock.js',
+  '/static/js/theme.js',
+  '/static/js/jalali_picker.js',
+  '/static/css/theme.css',
   '/static/vendor/css/bootstrap.rtl.min.css',
+  '/static/vendor/css/bootstrap.min.css',
   '/static/vendor/js/bootstrap.bundle.min.js',
   '/static/vendor/js/chart.umd.min.js',
   '/static/vendor/js/htmx.min.js',

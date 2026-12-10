@@ -12,7 +12,9 @@ from django.db import transaction
 from django.urls import reverse, reverse_lazy
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
-from apps.jalali_utils import jalali_datetime, to_persian_digits
+from apps.localization.dates import is_english, local_datetime
+from apps.localization.formatting import local_digits, local_number
+from apps.localization.translations import tr
 
 from .forms import (
     ExerciseEntryForm,
@@ -99,8 +101,7 @@ def cell(text, suffix="", cls=""):
 def num_cell(value, suffix="", digits=None):
     if value is None or value == "":
         return cell("—")
-    text = to_persian_digits(round(float(value), digits) if digits is not None else value)
-    return cell(text, suffix=suffix)
+    return cell(local_number(value, digits), suffix=suffix)
 
 
 def badge_cell(text, color):
@@ -148,7 +149,7 @@ class WeightListView(OwnerQuerysetMixin, TableListMixin, ListView):
     def row_builder(obj: WeightLog):
         return {
             "cells": [
-                cell(jalali_datetime(obj.measured_at)),
+                cell(local_datetime(obj.measured_at)),
                 num_cell(obj.weight_kg, suffix="کیلوگرم"),
                 num_cell(float(obj.bmi) if obj.bmi is not None else None, digits=1),
             ],
@@ -200,7 +201,7 @@ class WaterListView(OwnerQuerysetMixin, TableListMixin, ListView):
     def row_builder(obj: WaterLog):
         return {
             "cells": [
-                cell(jalali_datetime(obj.logged_at)),
+                cell(local_datetime(obj.logged_at)),
                 num_cell(obj.amount_ml, suffix="میلی‌لیتر", digits=0),
             ],
             "edit_url": reverse("tracking:water_update", args=[obj.pk]),
@@ -333,10 +334,11 @@ class FoodListView(OwnerQuerysetMixin, TableListMixin, ListView):
 
     @staticmethod
     def row_builder(obj: FoodLog):
-        ingredient_names = "، ".join(item.ingredient.name for item in obj.items.all())
+        separator = ", " if is_english() else "، "
+        ingredient_names = separator.join(item.ingredient.name for item in obj.items.all())
         return {
             "cells": [
-                cell(jalali_datetime(obj.logged_at)),
+                cell(local_datetime(obj.logged_at)),
                 badge_cell(obj.get_meal_type_display(), "badge-food"),
                 cell(obj.title),
                 num_cell(float(obj.total_calories), suffix="کیلوکالری", digits=0),
@@ -439,7 +441,7 @@ class ExerciseListView(OwnerQuerysetMixin, TableListMixin, ListView):
         intensity_badge = {"low": "badge-water", "medium": "badge-food", "high": "badge-stress"}
         return {
             "cells": [
-                cell(jalali_datetime(obj.start_time)),
+                cell(local_datetime(obj.start_time)),
                 badge_cell(obj.get_exercise_type_display(), "badge-exercise"),
                 num_cell(obj.duration_minutes, suffix="دقیقه", digits=0),
                 badge_cell(obj.get_intensity_display(), intensity_badge.get(obj.intensity, "")),
@@ -500,8 +502,8 @@ class SleepListView(OwnerQuerysetMixin, TableListMixin, ListView):
         quality_badge = {1: "badge-stress", 2: "badge-stress", 3: "badge-food", 4: "badge-med", 5: "badge-med"}
         return {
             "cells": [
-                cell(jalali_datetime(obj.bedtime)),
-                cell(jalali_datetime(obj.wake_time)),
+                cell(local_datetime(obj.bedtime)),
+                cell(local_datetime(obj.wake_time)),
                 num_cell(float(obj.sleep_duration_hours), suffix="ساعت"),
                 badge_cell(obj.get_quality_display(), quality_badge.get(obj.quality, "")),
             ],
@@ -559,15 +561,15 @@ class SupplementListView(OwnerQuerysetMixin, TableListMixin, ListView):
     @staticmethod
     def row_builder(obj: SupplementLog):
         status_badge = {"taken": "badge-med", "skipped": "badge-stress", "pending": "badge-food"}
-        scheduled = to_persian_digits(obj.scheduled_time.strftime("%H:%M")) if obj.scheduled_time else "—"
+        scheduled = local_digits(obj.scheduled_time.strftime("%H:%M")) if obj.scheduled_time else "—"
         return {
             "cells": [
                 cell(obj.name),
                 badge_cell(obj.get_kind_display(), "badge-med"),
-                cell(f"{to_persian_digits(obj.dosage)} {obj.get_unit_display()}"),
+                cell(f"{local_digits(obj.dosage)} {tr(obj.get_unit_display())}"),
                 cell(scheduled),
                 badge_cell(obj.get_status_display(), status_badge.get(obj.status, "")),
-                cell(jalali_datetime(obj.taken_at) if obj.taken_at else "—"),
+                cell(local_datetime(obj.taken_at) if obj.taken_at else "—"),
             ],
             "edit_url": reverse("tracking:supplement_update", args=[obj.pk]),
             "delete_url": reverse("tracking:supplement_delete", args=[obj.pk]),
@@ -620,10 +622,10 @@ class StressListView(OwnerQuerysetMixin, TableListMixin, ListView):
     @staticmethod
     def row_builder(obj: StressLog):
         color = "badge-med" if obj.level <= 3 else ("badge-food" if obj.level < 7 else "badge-stress")
-        level_text = f"{to_persian_digits(obj.level)} از ۱۰"
+        level_text = f"{local_digits(obj.level)} {tr('از ۱۰')}"
         return {
             "cells": [
-                cell(jalali_datetime(obj.logged_at)),
+                cell(local_datetime(obj.logged_at)),
                 badge_cell(level_text, color),
                 cell(obj.note or "—"),
             ],

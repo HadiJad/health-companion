@@ -1,45 +1,16 @@
-"""فرم‌های احراز هویت و پروفایل — برچسب‌ها و پیام‌ها فارسی."""
+"""فرم‌های احراز هویت و پروفایل — برچسب‌ها و پیام‌ها فارسی.
+
+ثبت‌نام عمومی در این نسخه حذف شده است.
+"""
 
 from django import forms
 from django.contrib.auth import get_user_model
-from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
-from django.contrib.auth.password_validation import validate_password  # noqa: F401 (در راه‌اندازی استفاده می‌شود)
+from django.contrib.auth.forms import AuthenticationForm
 
 from apps.jalali_form_fields import JalaliDateField
 from apps.tracking.models import Profile
 
 User = get_user_model()
-
-
-class SignUpForm(UserCreationForm):
-    """ثبت‌نام با تأیید گذرواژه (password2)."""
-
-    first_name = forms.CharField(label="نام", max_length=150, required=False)
-    last_name = forms.CharField(label="نام خانوادگی", max_length=150, required=False)
-    email = forms.EmailField(label="ایمیل", required=False)
-
-    class Meta(UserCreationForm.Meta):
-        fields = ("username", "first_name", "last_name", "email", "password1", "password2")
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["username"].label = "نام کاربری"
-        self.fields["password1"].label = "گذرواژه"
-        self.fields["password2"].label = "تأیید گذرواژه"
-        for name in ("username", "first_name", "last_name", "email"):
-            self.fields[name].widget.attrs.setdefault("class", "form-control")
-            self.fields[name].widget.attrs.setdefault("placeholder", "فقط حروف/عدد انگلیسی" if name == "username" else "")
-        self.fields["password1"].widget.attrs.setdefault("class", "form-control")
-        self.fields["password2"].widget.attrs.setdefault("class", "form-control")
-
-    def save(self, commit: bool = True):
-        user = super().save(commit=False)
-        user.first_name = self.cleaned_data.get("first_name", "")
-        user.last_name = self.cleaned_data.get("last_name", "")
-        user.email = self.cleaned_data.get("email", "")
-        if commit:
-            user.save()
-        return user
 
 
 class SignInForm(AuthenticationForm):

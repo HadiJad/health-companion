@@ -20,14 +20,24 @@ from apps.jalali_utils import (
     jalali_short,
     to_persian_digits,
 )
+from apps.localization.dates import local_date, local_datetime, local_short_date
+from apps.localization.formatting import local_digits
 
 register = template.Library()
 
-register.filter("jalali", jalali_date)
-register.filter("jalali_datetime", jalali_datetime)
-register.filter("jalali_short", jalali_short)
-register.filter("fa_digits", to_persian_digits)
+# فیلترهای |jalali و |jalali_datetime آگاه به زبان شده‌اند:
+# فارسی → شمسی و انگلیسی → میلادی.
+register.filter("jalali", local_date)
+register.filter("jalali_datetime", local_datetime)
+register.filter("jalali_short", local_short_date)
+register.filter("fa_digits", local_digits)
 register.filter("fa_weekday", fa_weekday)
 # برای رِندر مقدار داخل input فرم (متقارن با پارسِ همان ماژول)
 register.filter("jalali_input_text", jalali_input_text)
 register.filter("jalali_input_date", jalali_input_date)
+
+# دسترسی به توابع اصلی (برنامه‌نویسان قالب‌ها و آزمون‌ها)
+register.filter("jalali_always", jalali_date)
+register.filter("jalali_datetime_always", jalali_datetime)
+register.filter("jalali_short_always", jalali_short)
+register.filter("fa_digits_always", to_persian_digits)

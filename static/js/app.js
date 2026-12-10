@@ -2,10 +2,11 @@
    سلامت‌یار — اسکریپت سراسری (کاملاً آفلاین، بدون CDN)
    ========================================================= */
 
-/** فرمت عدد با ارقام فارسی (متوائم داخلی مرورگر — بدون اینترنت) */
+/** فرمت عدد با ارقام زبان فعال (فارسی یا لاتین) — بدون اینترنت */
 function faNumber(value, fractionDigits) {
+    var isFa = (document.documentElement.lang || 'fa').toLowerCase().indexOf('fa') === 0;
     try {
-        return new Intl.NumberFormat('fa-IR', {
+        return new Intl.NumberFormat(isFa ? 'fa-IR' : 'en-US', {
             maximumFractionDigits: fractionDigits === undefined ? 1 : fractionDigits,
         }).format(value);
     } catch (err) {
@@ -15,6 +16,7 @@ function faNumber(value, fractionDigits) {
 window.faNumber = faNumber;
 
 document.addEventListener('DOMContentLoaded', function () {
+    var isFa = (document.documentElement.lang || 'fa').toLowerCase().indexOf('fa') === 0;
     // ۱) فیلدهای تاریخ شمسی: اگر خالی بودند، مقدار ابتدای امیدوار برای تایپ سریع
     //    (مقدار صفر پیش‌فرض از سمت سرور می‌آید؛ این فقط آخرین تلاش پشتیبان است)
     document.querySelectorAll('input.jalali-input').forEach(function (el) {
@@ -32,14 +34,15 @@ document.addEventListener('DOMContentLoaded', function () {
         navigator.serviceWorker.register('/sw.js').catch(function () { /* بی‌خطر */ });
     }
 
-    // ۳) تنظیمات سراسری Chart.js با فونت و RTL فارسی
+    // ۳) تنظیمات سراسری Chart.js با فونت و جهت زبان
     if (window.Chart) {
         Chart.defaults.font.family = "'Vazirmatn', Tahoma, sans-serif";
         Chart.defaults.color = '#475569';
         Chart.defaults.font.size = 12;
-        Chart.defaults.plugins.legend.rtl = true;
-        Chart.defaults.plugins.legend.textDirection = 'rtl';
-        Chart.defaults.plugins.tooltip.rtl = true;
+        Chart.defaults.plugins.legend.rtl = isFa;
+        Chart.defaults.plugins.legend.textDirection = isFa ? 'rtl' : 'ltr';
+        Chart.defaults.plugins.tooltip.rtl = isFa;
+        Chart.defaults.plugins.tooltip.textDirection = isFa ? 'rtl' : 'ltr';
         Chart.defaults.plugins.legend.position = 'bottom';
     }
 });

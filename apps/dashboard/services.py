@@ -17,7 +17,9 @@ from django.db.models import Avg, DecimalField, DurationField, ExpressionWrapper
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 
-from apps.jalali_utils import jalali_short, to_persian_digits
+from apps.localization.dates import local_short_date
+from apps.localization.formatting import local_digits, local_number
+from apps.localization.translations import tr
 from apps.tracking.models import FoodIngredient
 
 # --------------------------- تنظیمات فرمول نمره ---------------------------
@@ -48,7 +50,8 @@ def _days_back(days: int, end_day: date | None = None) -> tuple[date, date]:
 
 
 def _fa(value: float, digits: int = 0) -> str:
-    return to_persian_digits(round(float(value), digits) if digits else int(value))
+    """عدد با ارقام زبان فعال (فارسی یا لاتین)."""
+    return local_number(value, digits if digits else None)
 
 
 # ---------------------------------------------------------------------------
@@ -129,8 +132,8 @@ def health_score(user, day: date | None = None) -> dict[str, Any]:
     goal = summary["water_goal_ml"] or 2000
     pct = min(100.0, summary["water_ml"] / goal * 100.0) if goal else 0.0
     components.append({
-        "key": "water", "label": "آب", "icon": "💧", "weight": WEIGHT_WATER,
-        "score": round(pct), "value": f"{_fa(summary['water_ml'])} / {_fa(goal)} میلی‌لیتر",
+        "key": "water", "label": tr("آب"), "icon": "💧", "weight": WEIGHT_WATER,
+        "score": round(pct), "value": f"{_fa(summary['water_ml'])} / {_fa(goal)} {tr('میلی‌لیتر')}",
         "status": "ok" if pct >= 80 else ("partial" if pct > 0 else "missing"),
     })
 
@@ -138,7 +141,7 @@ def health_score(user, day: date | None = None) -> dict[str, Any]:
     hours = summary["sleep_hours"]
     if hours is None:
         sleep_score: float | None = 0.0
-        sleep_value = "ثبت نشده"
+        sleep_value = tr("ثبت نشده")
         sleep_status = "missing"
     else:
         if SLEEP_OK_MIN <= hours <= SLEEP_OK_MAX:
@@ -146,10 +149,10 @@ def health_score(user, day: date | None = None) -> dict[str, Any]:
         else:
             deviation = min(abs(hours - SLEEP_OK_MIN), abs(hours - SLEEP_OK_MAX))
             sleep_score = max(0.0, 100.0 - deviation * PENALTY_PER_SLEEP_HOUR)
-        sleep_value = f"{_fa(hours, 1)} ساعت"
+        sleep_value = f"{_fa(hours, 1)} {tr('ساعت')}"
         sleep_status = "ok" if sleep_score >= 80 else "partial"
     components.append({
-        "key": "sleep", "label": "خواب", "icon": "🌙", "weight": WEIGHT_SLEEP,
+        "key": "sleep", "label": tr("خواب"), "icon": "🌙", "weight": WEIGHT_SLEEP,
         "score": round(sleep_score) if sleep_score is not None else None,
         "value": sleep_value, "status": sleep_status,
     })
@@ -158,21 +161,21 @@ def health_score(user, day: date | None = None) -> dict[str, Any]:
     minutes = summary["exercise_minutes"]
     ex_score = min(100.0, minutes / EXERCISE_TARGET_MINUTES * 100.0)
     components.append({
-        "key": "exercise", "label": "ورزش", "icon": "🤸", "weight": WEIGHT_EXERCISE,
-        "score": round(ex_score), "value": f"{_fa(minutes)} دقیقه",
+        "key": "exercise", "label": tr("ورزش"), "icon": "🤸", "weight": WEIGHT_EXERCISE,
+        "score": round(ex_score), "value": f"{_fa(minutes)} {tr('دقیقه')}",
         "status": "ok" if ex_score >= 80 else ("partial" if ex_score > 0 else "missing"),
     })
 
     # ۴) استرس — وارون: سطح ۱ → ۱۰۰ و سطح ۱۰ → ۰
     latest_stress = user.stress_logs.order_by("-logged_at").first()
     if latest_stress is None:
-        stress_score, stress_value = None, "ثبت نشده"
+        stress_score, stress_value = None, tr("ثبت نشده")
     else:
         level = latest_stress.level
         stress_score = max(0.0, 100.0 - (level - 1) * 100.0 / 9.0)
-        stress_value = f"سطح {_fa(level)} از ۱۰"
+        stress_value = f"{tr('سطح')} {_fa(level)} {tr('از ۱۰')}"
     components.append({
-        "key": "stress", "label": "استرس", "icon": "💠", "weight": WEIGHT_STRESS,
+        "key": "stress", "label": tr("استرس"), "icon": "💠", "weight": WEIGHT_STRESS,
         "score": round(stress_score) if stress_score is not None else None,
         "value": stress_value,
         "status": ("ok" if stress_score and stress_score >= 70 else "partial") if stress_score is not None else "missing",
@@ -182,12 +185,12 @@ def health_score(user, day: date | None = None) -> dict[str, Any]:
     med = summary["meds"]
     decided = med["taken"] + med["skipped"]
     if decided == 0:
-        med_score, med_value = None, "امروز برنامه‌ای ثبت نشده"
+        med_score, med_value = None, tr("امروز برنامه‌ای ثبت نشده")
     else:
         med_score = med["taken"] / decided * 100.0
-        med_value = f"{_fa(med['taken'])} از {_fa(decided)} مصرف شد"
+        med_value = f"{_fa(med['taken'])} {tr('از')} {_fa(decided)} {tr('مصرف شد')}"
     components.append({
-        "key": "medication", "label": "دارو و مکمل", "icon": "💊", "weight": WEIGHT_MEDICATION,
+        "key": "medication", "label": tr("دارو و مکمل"), "icon": "💊", "weight": WEIGHT_MEDICATION,
         "score": round(med_score) if med_score is not None else None,
         "value": med_value,
         "status": "missing" if med_score is None else ("ok" if med_score >= 80 else "partial"),
@@ -216,7 +219,7 @@ def weight_series(user, days: int = 30) -> dict[str, list]:
     )
     labels, weights, bmis = [], [], []
     for log in logs:
-        labels.append(jalali_short(log.measured_at))
+        labels.append(local_short_date(log.measured_at))
         weights.append(float(log.weight_kg))
         bmi = log.bmi
         bmis.append(float(bmi) if bmi is not None else None)
@@ -238,7 +241,7 @@ def water_series(user, days: int = 7) -> dict[str, list]:
     totals = {row["day"]: int(row["total"] or 0) for row in rows}
     labels, amounts = [], []
     for day in _filled_days(days, end_day):
-        labels.append(jalali_short(day))
+        labels.append(local_short_date(day))
         amounts.append(totals.get(day, 0))
     return {"labels": labels, "amounts": amounts}
 
@@ -260,7 +263,7 @@ def sleep_series(user, days: int = 7) -> dict[str, list]:
     totals = {row["day"]: max(0.0, row["total"].total_seconds() / 3600.0) for row in rows if row["total"]}
     labels, hours = [], []
     for day in _filled_days(days, end_day):
-        labels.append(jalali_short(day))
+        labels.append(local_short_date(day))
         hours.append(round(totals.get(day, 0.0), 1))
     return {"labels": labels, "hours": hours}
 
@@ -282,7 +285,7 @@ def exercise_series(user, days: int = 7) -> dict[str, list]:
     totals = {row["day"]: max(0, int(row["total"].total_seconds() // 60)) for row in rows if row["total"]}
     labels, minutes = [], []
     for day in _filled_days(days, end_day):
-        labels.append(jalali_short(day))
+        labels.append(local_short_date(day))
         minutes.append(totals.get(day, 0))
     return {"labels": labels, "minutes": minutes}
 
@@ -302,7 +305,7 @@ def stress_series(user, days: int = 7) -> dict[str, list]:
     levels = {row["day"]: round(float(row["avg"]), 1) for row in rows}
     labels, values = [], []
     for day in _filled_days(days, end_day):
-        labels.append(jalali_short(day))
+        labels.append(local_short_date(day))
         values.append(levels.get(day, None))
     return {"labels": labels, "levels": values}
 
@@ -319,7 +322,7 @@ def meals_series(user, day: date | None = None) -> dict[str, list]:
         key = item.food.meal_type
         if key in by_meal:
             by_meal[key] += float(item.calories)
-    labels = ["صبحانه", "ناهار", "شام", "میان‌وعده"]
+    labels = [tr("صبحانه"), tr("ناهار"), tr("شام"), tr("میان‌وعده")]
     return {"labels": labels, "calories": by_meal}
 
 

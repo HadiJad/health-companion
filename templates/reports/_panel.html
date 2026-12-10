@@ -1,4 +1,4 @@
-{% load nav_utils %}
+{% load nav_utils i18n_tags %}
 <div id="report-panel">
 
     <!-- فرم فیلتر (HTMX بدون رفرش؛ بدون JS هم با GET کار می‌کند) -->
@@ -26,7 +26,7 @@
     <div class="card border-0 shadow-sm">
         <div class="card-body p-3">
             <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
-                <span class="card-form-note">تعداد نتایج: {{ total_count }}</span>
+                <span class="card-form-note"><span>{{ "تعداد نتایج:"|tr }}</span> {{ total_count|localdigits }}</span>
                 <a class="btn btn-sm btn-outline-success" href="{{ csv_url }}">⬇️ خروجی CSV</a>
             </div>
             <div class="table-responsive">

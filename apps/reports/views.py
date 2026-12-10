@@ -14,6 +14,8 @@ from django.http import HttpResponse
 from django.shortcuts import render
 from django.views import View
 
+from apps.localization.translations import translate
+
 from .registry import REPORTS, _display, format_cell
 
 PAGE_SIZE = 15
@@ -41,9 +43,10 @@ def _csv_response(conf, queryset) -> HttpResponse:
     response["Content-Disposition"] = f'attachment; filename="{conf["csv_name"]}"'
     response.write("\ufeff")  # BOM
     writer = csv.writer(response)
-    writer.writerow([col["label"] for col in columns])
+    # سرصفحه و مقادیر ثابت (مثل «مصرف شد») هم مطابق زبان فعال ترجمه می‌شوند
+    writer.writerow([translate(col["label"]) for col in columns])
     for row in rows:
-        writer.writerow([str(cell) for cell in row])
+        writer.writerow([translate(str(cell)) for cell in row])
     return response
 
 

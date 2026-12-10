@@ -10,7 +10,7 @@ from django.utils import timezone
 from django.views import View
 from django.views.generic import TemplateView
 
-from apps.jalali_utils import jalali_date
+from apps.localization.dates import local_date
 
 from .services import dashboard_chart_data, health_score, today_summary
 
@@ -36,7 +36,7 @@ class DashboardHomeView(LoginRequiredMixin, TemplateView):
 
         ctx["summary"] = summary
         ctx["score"] = health_score(user)
-        ctx["today_jalali"] = jalali_date(timezone.localtime())
+        ctx["today_jalali"] = local_date(timezone.localtime())
         ctx["greeting_name"] = user.get_full_name() or user.username
         return ctx
 

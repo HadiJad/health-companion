@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from typing import Callable, Any
 
-from apps.jalali_utils import jalali_date, jalali_datetime, to_persian_digits
+from apps.localization.dates import is_english, local_date, local_datetime
+from apps.localization.formatting import local_digits, local_number
+from apps.localization.translations import tr
 from apps.tracking.models import (
     ExerciseLog,
     FoodLog,
@@ -29,15 +31,8 @@ from .filters import (
 
 
 def _num(value: Any) -> Any:
-    """قریب به واقع فرمت عدد با ارقام فارسی و حذف صفرهای بی‌فایده."""
-    if value is None or value == "":
-        return "—"
-    try:
-        number = float(value)
-    except (TypeError, ValueError):
-        return str(value)
-    text = f"{number:.2f}".rstrip("0").rstrip(".")
-    return to_persian_digits(text)
+    """فرمت عدد با ارقام زبان فعال و حذف صفرهای بی‌فایده."""
+    return local_number(value, 2)
 
 
 def _display(obj, attr: str) -> Any:
@@ -93,7 +88,7 @@ REPORTS: dict[str, dict] = {
             _col("وعده", value=lambda o: o.get_meal_type_display()),
             _col("عنوان", "title"),
             _col("کالری کل (کیلوکالری)", value=lambda o: _num(o.total_calories)),
-            _col("مواد", value=lambda o: "، ".join(item.ingredient.name for item in o.items.all()) or "—"),
+            _col("مواد", value=lambda o: (", " if is_english() else "، ").join(item.ingredient.name for item in o.items.all()) or "—"),
             _col("مکان", "location"),
         ],
     },
@@ -131,9 +126,9 @@ REPORTS: dict[str, dict] = {
         "columns": [
             _col("نام", "name"),
             _col("نوع", value=lambda o: o.get_kind_display()),
-            _col("دوز", value=lambda o: f"{to_persian_digits(o.dosage)} {o.get_unit_display()}"),
-            _col("زمان‌بندی", value=lambda o: to_persian_digits(o.scheduled_time.strftime("%H:%M")) if o.scheduled_time else "—"),
-            _col("وضعیت", value=lambda o: o.get_status_display()),
+            _col("دوز", value=lambda o: f"{local_digits(o.dosage)} {tr(o.get_unit_display())}"),
+            _col("زمان‌بندی", value=lambda o: local_digits(o.scheduled_time.strftime("%H:%M")) if o.scheduled_time else "—"),
+            _col("وضعیت", value=lambda o: tr(o.get_status_display())),
             _col("مصرف واقعی", "taken_at", "jalali_datetime"),
         ],
     },
@@ -171,7 +166,7 @@ def format_cell(value: Any, fmt: str) -> str | int:
     if fmt == "number":
         return _num(value)
     if fmt == "jalali_datetime":
-        return jalali_datetime(value)
+        return local_datetime(value)
     if fmt == "jalali_date":
-        return jalali_date(value)
+        return local_date(value)
     return str(value)

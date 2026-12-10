@@ -17,7 +17,9 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
-from apps.jalali_utils import jalali_datetime, to_persian_digits
+from apps.localization.dates import local_datetime
+from apps.localization.formatting import local_digits
+from apps.localization.translations import tr
 
 # وزن پیش‌فرض برای محاسبه کالری وقتی هنوز کاربری وزنی ثبت نکرده است (کیلوگرم)
 DEFAULT_BODY_WEIGHT_KG = Decimal("70.0")
@@ -81,7 +83,7 @@ class Profile(TimeStampedModel):
         ordering = ["user__username"]
 
     def __str__(self) -> str:
-        return f"پروفایل {self.user.get_full_name() or self.user.username}"
+        return f"{tr('پروفایل')} {self.user.get_full_name() or self.user.username}"
 
     @property
     def age(self) -> int | None:
@@ -124,7 +126,7 @@ class WeightLog(TimeStampedModel):
         indexes = [models.Index(fields=["user", "measured_at"])]
 
     def __str__(self) -> str:
-        return f"وزن {to_persian_digits(self.weight_kg)} کیلوگرم — {jalali_datetime(self.measured_at)}"
+        return f"{tr('وزن')} {local_digits(self.weight_kg)} {tr('کیلوگرم')} — {local_datetime(self.measured_at)}"
 
     @property
     def bmi(self) -> Decimal | None:
@@ -158,7 +160,7 @@ class WaterLog(TimeStampedModel):
         indexes = [models.Index(fields=["user", "logged_at"])]
 
     def __str__(self) -> str:
-        return f"{self.amount_ml} میلی‌لیتر آب — {timezone.localtime(self.logged_at):%H:%M}"
+        return f"{local_digits(self.amount_ml)} {tr('میلی‌لیتر')} {tr('آب')} — {local_digits(timezone.localtime(self.logged_at).strftime('%H:%M'))}"
 
 
 class Ingredient(TimeStampedModel):
@@ -225,7 +227,7 @@ class FoodIngredient(TimeStampedModel):
         ]
 
     def __str__(self) -> str:
-        return f"{self.amount_grams} گرم {self.ingredient.name}"
+        return f"{local_digits(self.amount_grams)} {tr('گرم')} {self.ingredient.name}"
 
     @property
     def calories(self) -> Decimal:
@@ -268,7 +270,7 @@ class FoodLog(TimeStampedModel):
         indexes = [models.Index(fields=["user", "logged_at"])]
 
     def __str__(self) -> str:
-        return f"{self.title} ({self.get_meal_type_display()})"
+        return f"{self.title} ({tr(self.get_meal_type_display())})"
 
     @property
     def total_calories(self) -> Decimal:
@@ -333,7 +335,7 @@ class ExerciseLog(TimeStampedModel):
         indexes = [models.Index(fields=["user", "start_time"])]
 
     def __str__(self) -> str:
-        return f"{self.get_exercise_type_display()} — {self.duration_minutes} دقیقه"
+        return f"{tr(self.get_exercise_type_display())} — {local_digits(self.duration_minutes)} {tr('دقیقه')}"
 
     @property
     def duration(self) -> timedelta:
@@ -390,7 +392,7 @@ class SleepLog(TimeStampedModel):
         indexes = [models.Index(fields=["user", "bedtime"])]
 
     def __str__(self) -> str:
-        return f"خواب {self.sleep_duration_hours} ساعت — کیفیت {self.quality}"
+        return f"{tr('خواب')} {local_digits(self.sleep_duration_hours)} {tr('ساعت')} — {tr('کیفیت')} {local_digits(self.quality)}"
 
     @property
     def sleep_duration(self) -> timedelta:
@@ -451,7 +453,7 @@ class SupplementLog(TimeStampedModel):
         indexes = [models.Index(fields=["user", "status"])]
 
     def __str__(self) -> str:
-        return f"{self.name} ({self.get_status_display()})"
+        return f"{self.name} ({tr(self.get_status_display())})"
 
     @property
     def is_taken(self) -> bool:
@@ -486,4 +488,4 @@ class StressLog(TimeStampedModel):
         indexes = [models.Index(fields=["user", "logged_at"])]
 
     def __str__(self) -> str:
-        return f"استرس سطح {to_persian_digits(self.level)} — {jalali_datetime(self.logged_at)}"
+        return f"{tr('استرس')} {tr('سطح')} {local_digits(self.level)} — {local_datetime(self.logged_at)}"

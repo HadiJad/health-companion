@@ -1,9 +1,10 @@
 {% if form %}
 <div class="mb-1">
+{% load i18n_tags %}
 {% for field in form %}
     {% if field.errors %}
     <div class="small text-danger mb-1">
-        <strong>{{ field.label }}:</strong>
+        <strong>{{ field.label|tr }}:</strong>
         {% for error in field.errors %}<span>{{ error }}</span>{% endfor %}
     </div>
     {% endif %}

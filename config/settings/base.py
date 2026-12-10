@@ -13,7 +13,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 env = environ.Env(
     DJANGO_DEBUG=(bool, False),
     DJANGO_SECRET_KEY=(str, "unsafe-dev-secret-key-change-me"),
-    DJANGO_ALLOWED_HOSTS=(list, ["localhost", "127.0.0.1","193.151.151.247", "[::1]"]),
+    DJANGO_ALLOWED_HOSTS=(list, ["localhost", "127.0.0.1", "[::1]"]),
     SECURE_SSL_REDIRECT=(bool, False),
     CSRF_COOKIE_SECURE=(bool, False),
     SESSION_COOKIE_SECURE=(bool, False),
@@ -46,6 +46,10 @@ MIDDLEWARE = [
     # WhiteNoise برای سرو کردن فایل‌های استاتیک بدون دپندنسی خارجی
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    # انتخاب زبان (فارسی/انگلیسی) از سشن یا کوکی django_language
+    "django.middleware.locale.LocaleMiddleware",
+    # ترجمهٔ خودکار متن‌های HTML در حالت انگلیسی (باید بعد از LocaleMiddleware باشد)
+    "apps.localization.middleware.LocalizationMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -65,6 +69,10 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                # LANGUAGE_CODE / LANGUAGE_BIDI برای جهت و زبان صفحه
+                "django.template.context_processors.i18n",
+                # تاریخ/ساعت امروز برای ساعت سربرگ
+                "apps.localization.context_processors.app_globals",
             ],
         },
     },
@@ -87,12 +95,20 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 # ---------------------------------------------------------------
-# بومی‌سازی — کل رابط کاربری فارسی و تاریخ تهران
+# بومی‌سازی — دو‌زبانه (فارسی پیش‌فرض / انگلیسی) و تاریخ تهران
 # ---------------------------------------------------------------
 LANGUAGE_CODE = "fa"
+LANGUAGES = [
+    ("fa", "Persian"),
+    ("en", "English"),
+]
 TIME_ZONE = "Asia/Tehran"
 USE_I18N = True
 USE_TZ = True
+# زبان انتخابی در سشن و کوکی نگهداری می‌شود
+LANGUAGE_COOKIE_NAME = "django_language"
+LANGUAGE_COOKIE_AGE = 60 * 60 * 24 * 365
+LOCALE_PATHS = [BASE_DIR / "locale"]
 
 # ---------------------------------------------------------------
 # Static / Media

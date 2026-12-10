@@ -34,6 +34,9 @@
     --med: #10b981;
     --stress: #ef4444;
     --radius: 16px;
+    /* فازبندی تم (حالت روشن/تیره) — مقدارها در بلوک data-theme پایین فایل بازنویسی می‌شوند */
+    --shadow-color: 15 23 42;
+    --tile-soft: #f1f5f9;
 }
 
 body {
@@ -84,24 +87,24 @@ body {
     width: 42px; height: 42px; border-radius: 12px;
     display: grid; place-items: center; font-size: 1.25rem;
 }
-.tile-water { background: #dbeafe; }
-.tile-food { background: #fef3c7; }
-.tile-exercise { background: #ede9fe; }
-.tile-sleep { background: #e0e7ff; }
-.tile-med { background: #d1fae5; }
-.tile-stress { background: #fee2e2; }
+.tile-water { background: var(--tile-water-bg); }
+.tile-food { background: var(--tile-food-bg); }
+.tile-exercise { background: var(--tile-exercise-bg); }
+.tile-sleep { background: var(--tile-sleep-bg); }
+.tile-med { background: var(--tile-med-bg); }
+.tile-stress { background: var(--tile-stress-bg); }
 .stat-value { font-weight: 700; font-size: 1.45rem; line-height: 1.2; }
 .stat-unit { font-size: .8rem; color: var(--ink-soft); font-weight: 400; }
 .stat-goal { font-size: .8rem; color: var(--ink-soft); }
 
-.progress { height: 8px; border-radius: 99px; background: #eef2f5; }
+.progress { height: 8px; border-radius: 99px; background: var(--progress-bg); }
 .progress-bar { border-radius: 99px; }
 
 /* نمره سلامت */
 .score-ring {
     --p: 0;
     width: 132px; height: 132px; border-radius: 50%;
-    background: conic-gradient(var(--brand) calc(var(--p) * 1%), #e8eef2 0);
+    background: conic-gradient(var(--brand) calc(var(--p) * 1%), var(--ring-track) 0);
     display: grid; place-items: center; margin-inline: auto;
 }
 .score-ring-inner {
@@ -134,15 +137,68 @@ body {
 .chart-card canvas { width: 100% !important; max-height: 260px; }
 .mono-num { font-variant-numeric: tabular-nums; }
 .badge-soft { font-weight: 600; border-radius: 99px; padding: .35em .7em; }
-.badge-water { background: #dbeafe; color: #1d4ed8; }
-.badge-food { background: #fef3c7; color: #92400e; }
-.badge-exercise { background: #ede9fe; color: #6d28d9; }
-.badge-sleep { background: #e0e7ff; color: #4338ca; }
-.badge-med { background: #d1fae5; color: #047857; }
-.badge-stress { background: #fee2e2; color: #b91c1c; }
+.badge-water { background: var(--badge-water-bg); color: var(--badge-water-fg); }
+.badge-food { background: var(--badge-food-bg); color: var(--badge-food-fg); }
+.badge-exercise { background: var(--badge-exercise-bg); color: var(--badge-exercise-fg); }
+.badge-sleep { background: var(--badge-sleep-bg); color: var(--badge-sleep-fg); }
+.badge-med { background: var(--badge-med-bg); color: var(--badge-med-fg); }
+.badge-stress { background: var(--badge-stress-bg); color: var(--badge-stress-fg); }
 
 /* حالت چاپ فایل گزارش */
 @media print {
     .app-header, .app-footer, .no-print { display: none !important; }
     body { background: #fff; }
 }
+
+/* =========================================================
+   تقویم شمسی (جلالی) — ویجت انتخاب‌گر تاریخ/ساعت
+   ========================================================= */
+.jpicker {
+    position: absolute;
+    z-index: 1080;
+    min-width: 248px;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 10px 34px rgb(var(--shadow-color) / .18);
+    padding: .55rem .6rem .5rem;
+    display: none;
+    user-select: none;
+}
+.jpicker-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: .35rem; }
+.jpicker-title { font-weight: 700; font-size: .9rem; cursor: pointer; display: flex; gap: .4rem; }
+.jp-month, .jp-year { padding: 0 .35rem; border-radius: 8px; }
+.jp-month:hover, .jp-year:hover { background: var(--tile-soft); }
+.jp-btn {
+    border: none; background: var(--tile-soft);
+    border-radius: 8px; padding: .2rem .5rem; cursor: pointer;
+    color: inherit; font: inherit; font-size: .8rem;
+}
+.jp-btn:hover { background: var(--brand-light); }
+.jpicker-grid { margin-bottom: .3rem; }
+.jpicker-week { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: .15rem; }
+.jp-wd { text-align: center; font-size: .68rem; color: var(--ink-soft); font-weight: 700; }
+.jp-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.jp-day {
+    position: relative; border: none; background: transparent; color: inherit;
+    border-radius: 8px; padding: .28rem 0 .22rem; cursor: pointer;
+    font: inherit; font-size: .8rem; line-height: 1;
+    display: grid; place-items: center; gap: 1px;
+}
+.jp-day .jp-gd { font-size: .55rem; color: var(--ink-soft); opacity: .75; }
+.jp-day:hover { background: var(--brand-light); }
+.jp-day.jp-fri { color: var(--stress); }
+.jp-day.jp-today { outline: 1.5px solid var(--brand); outline-offset: -1.5px; }
+.jp-day.jp-sel { background: var(--brand); color: #fff; font-weight: 700; }
+.jp-day.jp-sel .jp-gd { color: #fff; opacity: .85; }
+.jp-day.jp-muted { cursor: default; color: var(--line); }
+.jp-time { display: flex; align-items: center; justify-content: center; gap: .2rem; padding: .25rem 0; }
+.jp-time .jp-h, .jp-time .jp-m {
+    width: 2.6rem; text-align: center; font-variant-numeric: tabular-nums;
+    border: 1px solid var(--line); border-radius: 8px;
+    background: var(--bg); color: inherit; padding: .22rem 0; font: inherit;
+}
+.jp-colon { font-weight: 700; color: var(--ink-soft); }
+.jpicker-foot { display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding-top: .35rem; }
+.jpicker-foot .jp-now { background: var(--brand); color: #fff; }

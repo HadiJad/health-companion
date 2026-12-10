@@ -1,7 +1,10 @@
-"""ویوهای احراز هویت: ثبت‌نام، ورود، خروج، تغییر گذرواژه، ویرایش پروفایل."""
+"""ویوهای احراز هویت: ورود، خروج، تغییر گذرواژه، ویرایش پروفایل.
+
+ثبت‌نام عمومی حذف شده است؛ حساب‌ها فقط توسط مدیر (پنل مدیریت یا دستور
+`create_admin`) ساخته می‌شوند.
+"""
 
 from django.contrib import messages
-from django.contrib.auth import login
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import (
     LoginView,
@@ -12,37 +15,21 @@ from django.contrib.auth.views import (
 from django.shortcuts import redirect
 from django.urls import reverse_lazy
 from django.views import View
-from django.views.generic import FormView
 
 from .forms import (
     ProfileForm,
     ProfileInfoForm,
     SignInForm,
-    SignUpForm,
 )
 
 
 class AnonymousRedirectMixin:
-    """کاربر واردشده را از صفحات ورود/ثبت‌نام به داشبورد می‌بریم."""
+    """کاربر واردشده را از صفحه ورود به داشبورد می‌بریم."""
 
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_authenticated:
             return redirect("dashboard:home")
         return super().dispatch(request, *args, **kwargs)
-
-
-class SignUpView(AnonymousRedirectMixin, FormView):
-    """ثبت‌نام؛ پس از موفقیت سیستم کاربر را وارد می‌کند."""
-
-    form_class = SignUpForm
-    template_name = "accounts/signup.html"
-    success_url = reverse_lazy("accounts:profile")
-
-    def form_valid(self, form):
-        user = form.save()
-        login(self.request, user)
-        messages.success(self.request, "حساب شما ساخته شد؛ خوش آمدید! لطفاً اطلاعات پروفایل را کامل کنید.")
-        return super().form_valid(form)
 
 
 class SignInView(AnonymousRedirectMixin, LoginView):

@@ -13,6 +13,11 @@ db.sqlite3-journal
 # Environment
 .env
 
+# Runtime
+/logs/
+/run/
+*.pid
+
 # Editors / OS
 .vscode/
 .idea/
@@ -20,6 +25,5 @@ db.sqlite3-journal
 
 # Tools
 .pytest_cache/
-wheels/
 .coverage
 htmlcov/

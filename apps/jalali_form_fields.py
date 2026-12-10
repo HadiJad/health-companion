@@ -18,7 +18,11 @@ from apps.jalali_utils import JalaliParseError, parse_jalali
 
 
 class JalaliDateTimeInput(forms.TextInput):
-    """input متنی با نمایش شمسی؛ dir=ltr برای تایپ راحت قالب عددی."""
+    """input متنی با نمایش شمسی (فارسی) یا میلادی (انگلیسی).
+
+    در حالت فارسی: dir=ltr، تقویم بازشونده و placeholder شمسی.
+    در حالت انگلیسی: ورودی تاریخ میلادی با قالب YYYY-MM-DD و بدون تقویم شمسی.
+    """
 
     def __init__(self, *, date_only: bool = False, **kwargs):
         self.date_only = date_only
@@ -29,11 +33,37 @@ class JalaliDateTimeInput(forms.TextInput):
         attrs.setdefault("placeholder", placeholder)
         attrs.setdefault("autocomplete", "off")
         attrs.setdefault("inputmode", "numeric")
+        # تقویم بازشونده (کلیک‌پذیر) — تایپ دستی همیشه فعال است
+        attrs.setdefault("data-jalali-datepicker", "1")
+        if date_only:
+            attrs["data-date-only"] = "1"
         super().__init__(attrs, **kwargs)
 
     def format_value(self, value):
-        """نمایش همیشه شمسی — با همان ماژول مشترک (متقارن با parse_jalali)."""
+        """نمایش وابسته به زبان: شمسی در فارسی، میلادی در انگلیسی."""
+        from django.utils import timezone
+
+        from apps.localization.dates import is_english
         from apps.jalali_utils import jalali_input_date, jalali_input_text
+
+        if is_english():
+            self.attrs.pop("data-jalali-datepicker", None)
+            self.attrs.pop("data-date-only", None)
+            self.attrs["class"] = "form-control"
+            self.attrs["dir"] = "ltr"
+            self.attrs["placeholder"] = "YYYY-MM-DD" if self.date_only else "YYYY-MM-DD HH:MM"
+            if value in (None, ""):
+                return None
+            if isinstance(value, datetime):
+                local = timezone.localtime(value)
+                return local.strftime("%Y-%m-%d") if self.date_only else local.strftime("%Y-%m-%d %H:%M")
+            return str(value)
+
+        self.attrs.setdefault("data-jalali-datepicker", "1")
+        self.attrs["class"] = "form-control jalali-input"
+        if self.date_only:
+            self.attrs["data-date-only"] = "1"
+        self.attrs["placeholder"] = "مثلاً ۱۴۰۴/۰۸/۱۹" if self.date_only else "مثلاً ۱۴۰۴/۰۸/۱۹ ۱۴:۳۵"
 
         if value in (None, ""):
             return None

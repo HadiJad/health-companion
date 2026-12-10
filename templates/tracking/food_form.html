@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ form_title }} | سلامت‌یار{% endblock %}
+{% block title %}{{ form_title }}{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
@@ -44,7 +44,18 @@
                         {% endfor %}
                     </div>
 
-                    <template id="item-template">{{ formset.empty_form }}</template>
+                    <template id="item-template">
+                        {% with ef=formset.empty_form %}
+                        <div class="row gy-2 gx-2 align-items-center mb-2 dynamic-row">
+                            <div class="col-12 col-md-7">{% include 'partials/_form_field.html' with field=ef.ingredient %}</div>
+                            <div class="col-8 col-md-3">{% include 'partials/_form_field.html' with field=ef.amount_grams %}</div>
+                            <div class="col-4 col-md-2 d-flex justify-content-end">
+                                <button type="button" class="btn btn-outline-danger" onclick="removeFormRow(this)" title="حذف این ماده">🗑️</button>
+                            </div>
+                            <span class="d-none">{{ ef.id }}{{ ef.DELETE }}</span>
+                        </div>
+                        {% endwith %}
+                    </template>
 
                     <div class="d-flex gap-2 mt-3">
                         <button type="submit" class="btn btn-brand">ذخیره غذا</button>
