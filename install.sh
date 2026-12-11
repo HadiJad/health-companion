@@ -112,6 +112,26 @@ fi
 mkdir -p media logs run
 
 # ---------------------------------------------------------------------------
+# 3c) Stop an instance that is already running
+#
+# Reinstalling or moving the project directory can leave an old gunicorn
+# process bound to APP_PORT. It keeps serving stale code and returns
+# "Server Error (500)" while the new instance cannot bind. Stop both the
+# tracked PID and any stale gunicorn still holding the port.
+# ---------------------------------------------------------------------------
+# shellcheck disable=SC1091
+. "$SCRIPT_DIR/deployment/service_utils.sh"
+
+APP_PORT_VALUE="$(hc_env_value APP_PORT "$SCRIPT_DIR/.env")"
+APP_PORT_VALUE="${APP_PORT_VALUE:-8001}"
+
+log "Stopping any running instance on port ${APP_PORT_VALUE} ..."
+if ! hc_stop_project_service "$SCRIPT_DIR" "$SCRIPT_DIR/run/gunicorn.pid" "$APP_PORT_VALUE"; then
+    warn "Port ${APP_PORT_VALUE} is held by another program; installation will continue,"
+    warn "but the service cannot start until that port is free or APP_PORT is changed."
+fi
+
+# ---------------------------------------------------------------------------
 # 4) Prepare the database and static files
 # ---------------------------------------------------------------------------
 log "Running migrations ..."
@@ -131,12 +151,15 @@ ADMIN_USERNAME="$ADMIN_USERNAME" ADMIN_PASSWORD="$ADMIN_PASSWORD" ADMIN_EMAIL="$
     python manage.py create_admin
 
 # ---------------------------------------------------------------------------
+# 5b) Sanity check the configured environment
+# ---------------------------------------------------------------------------
+log "Running Django system checks ..."
+python manage.py check
+
+# ---------------------------------------------------------------------------
 # 6) Make the runtime scripts executable
 # ---------------------------------------------------------------------------
 chmod +x start.sh stop.sh restart.sh install.sh uninstall.sh deployment/*.sh 2>/dev/null || true
-
-APP_PORT_VALUE="$(grep -E '^APP_PORT=' .env 2>/dev/null | tail -n 1 | cut -d= -f2- | tr -d '[:space:]' || true)"
-APP_PORT_VALUE="${APP_PORT_VALUE:-8001}"
 
 cat <<EOF
 

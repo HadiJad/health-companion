@@ -87,6 +87,16 @@ ADMIN_USERNAME=admin ADMIN_PASSWORD='admin+123' bash install.sh
   starting, so new CSS/JS files (such as `datetime-picker.css`) never cause a
   500 error.
 
+- `stop.sh` (and therefore `restart.sh`) also stops **stale gunicorn
+  instances** that still hold `APP_PORT` — for example an old copy left behind
+  after the project directory was renamed or moved. Without this, the new
+  instance cannot bind and the old one keeps serving `Server Error (500)`.
+  `start.sh` now verifies the HTTP response and fails loudly instead of
+  printing a false `[ok]`.
+
+- If the port is held by an unrelated program, the scripts stop with a clear
+  error instead of killing it; change `APP_PORT` in `.env` or free the port.
+
 - Default URL: `http://127.0.0.1:8001/` (binds `0.0.0.0:8001`).
 - After starting, `start.sh` prints the LAN/VPS IP, the port, and admin credentials.
 - PID: `run/gunicorn.pid` — logs: `logs/access.log`, `logs/error.log`.
@@ -184,6 +194,9 @@ git pull                      # or copy the new files over
 
 - `restart.sh` collects static files automatically; running `collectstatic`
   by hand is not required.
+- If the site still shows `Server Error (500)` after an update, an old
+  instance is probably still bound to the port. `./stop.sh` now removes it;
+  run `./restart.sh` again.
 - If Python dependencies changed:
   `pip install --no-index --find-links=wheels -r requirements.txt`.
 - If models changed: `.venv/bin/python manage.py migrate`.
@@ -540,6 +553,7 @@ After changing static files in production:
 | `python3-venv` missing | `sudo apt install python3-venv` |
 | offline install fails | ensure `wheels/` is complete; install uses `--no-index` |
 | port already in use | change `APP_PORT` in `.env` |
+| `Server Error (500)` right after `./restart.sh` | an old gunicorn still holds the port; run `./stop.sh` then `./restart.sh` (now automatic) and check `ss -ltnp \| grep ':8001'` |
 | service won't start | check `logs/error.log` |
 | static files fail to load | `collectstatic --noinput` then `restart.sh` |
 | Jalali date rejected | format `۱۴۰۴/۰۸/۱۹` or `۱۴۰۴-۰۸-۱۹`; Persian digits accepted |

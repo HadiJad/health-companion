@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # =============================================================================
 # Health Companion - stop the gunicorn service
+#
+# Stops the PID from run/gunicorn.pid, the project's own gunicorn workers and
+# any stale gunicorn still holding APP_PORT (for example an instance left over
+# from the old directory name, which would otherwise serve 500 pages).
 # =============================================================================
 set -euo pipefail
 
@@ -9,29 +13,14 @@ cd "$SCRIPT_DIR"
 
 PIDFILE="run/gunicorn.pid"
 
-if [ ! -f "$PIDFILE" ]; then
-    echo "[ok] PID file not found; the service is not running."
-    exit 0
-fi
+# shellcheck disable=SC1091
+. "$SCRIPT_DIR/deployment/service_utils.sh"
 
-PID="$(cat "$PIDFILE" 2>/dev/null || true)"
-if [ -z "${PID}" ] || ! kill -0 "$PID" 2>/dev/null; then
-    echo "[ok] The service is not running (stale PID file removed)."
-    rm -f "$PIDFILE"
-    exit 0
-fi
+APP_PORT="$(hc_env_value APP_PORT "$SCRIPT_DIR/.env")"
+APP_PORT="${APP_PORT:-8001}"
 
-echo "[info] Stopping the service (PID $PID) ..."
-kill -TERM "$PID" 2>/dev/null || true
-for _ in $(seq 1 20); do
-    if ! kill -0 "$PID" 2>/dev/null; then
-        break
-    fi
-    sleep 0.5
-done
-if kill -0 "$PID" 2>/dev/null; then
-    echo "[warn] Graceful shutdown timed out; sending SIGKILL ..."
-    kill -KILL "$PID" 2>/dev/null || true
+if hc_stop_project_service "$SCRIPT_DIR" "$PIDFILE" "$APP_PORT"; then
+    exit 0
+else
+    exit $?
 fi
-rm -f "$PIDFILE"
-echo "[ok] Health Companion stopped."
