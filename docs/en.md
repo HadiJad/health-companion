@@ -17,6 +17,9 @@ score", and filterable reports with CSV export.
 Highlights:
 
 - **Bilingual**: Persian (RTL, Jalali calendar) and English (LTR, Gregorian calendar).
+- **Date/time picker** combining a month calendar with an analogue clock dial
+  (HandyControl style), matching light/dark themes and using Persian digits in
+  Persian mode.
 - **Live clock and date** in the header of every page.
 - **No public sign-up**: accounts are created only by an administrator.
 - **No internet required**: every library and font is local; installation uses `wheels/`.
@@ -77,8 +80,12 @@ ADMIN_USERNAME=admin ADMIN_PASSWORD='admin+123' bash install.sh
 ```bash
 ./start.sh      # start gunicorn in the background; writes run/gunicorn.pid
 ./stop.sh       # graceful SIGTERM, then SIGKILL if needed
-./restart.sh    # stop + start
+./restart.sh    # stop + collectstatic + start
 ```
+
+- `restart.sh` refreshes static files with `collectstatic --noinput` before
+  starting, so new CSS/JS files (such as `datetime-picker.css`) never cause a
+  500 error.
 
 - Default URL: `http://127.0.0.1:8001/` (binds `0.0.0.0:8001`).
 - After starting, `start.sh` prints the LAN/VPS IP, the port, and admin credentials.
@@ -164,6 +171,26 @@ grep '^DJANGO_ALLOWED_HOSTS=' .env
 For tighter security you can replace `*` with an explicit list of domains/IPs;
 the server's own LAN addresses are added automatically. When using systemd,
 `deployment/install_systemd.sh` forwards the value from `.env` to the service.
+
+### 3.7 Updating an existing installation
+
+To apply new changes (for example the date/time picker and
+`static/css/datetime-picker.css`) to an existing installation:
+
+```bash
+git pull                      # or copy the new files over
+./restart.sh                  # collectstatic + restart
+```
+
+- `restart.sh` collects static files automatically; running `collectstatic`
+  by hand is not required.
+- If Python dependencies changed:
+  `pip install --no-index --find-links=wheels -r requirements.txt`.
+- If models changed: `.venv/bin/python manage.py migrate`.
+- With systemd: `sudo systemctl restart health-companion.service` (the unit
+  runs `migrate` and `collectstatic` on every start).
+- The PWA cache is refreshed through `CACHE_VERSION` in `static/sw.js`;
+  reload the page once in the browser.
 
 ---
 
@@ -346,6 +373,19 @@ greater than 1600 so English forms work too.
 - Persian: Jalali placeholder + popup calendar (`data-jalali-datepicker`).
 - English: `YYYY-MM-DD HH:MM` placeholder and **no** Jalali calendar.
 
+### Date/time picker (HandyControl style)
+`static/js/jalali_picker.js` builds one popup that combines a month calendar
+with an analogue clock dial:
+- Persian: Jalali calendar, Persian month/weekday labels and digits, week
+  starts on Saturday.
+- English: Gregorian calendar, English labels, week starts on Sunday.
+- Month selection from the title, hour/minute selection on the clock dial or
+  via numeric inputs, plus “Now”, “Clear” and “Done” actions.
+- The value written to the input is exactly the format parsed by the server
+  (`۱۴۰۴/۰۸/۱۹ ۱۴:۳۵` in Persian, `2026-12-10 14:35` in English).
+- Styles live in `static/css/datetime-picker.css`; every colour and the font
+  come from `theme.css` variables, so the widget matches light and dark mode.
+
 ### `apps/tracking/templatetags/jalali_tags.py`
 Template filters:
 - `|jalali` → `local_date` (Jalali/Gregorian based on language)
@@ -486,8 +526,9 @@ After changing models:
 After changing static files in production:
 
 ```bash
+./restart.sh                              # runs collectstatic automatically
+# or manually:
 .venv/bin/python manage.py collectstatic --noinput
-./restart.sh
 ```
 
 ---

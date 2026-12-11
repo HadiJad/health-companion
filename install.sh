@@ -144,7 +144,7 @@ $(printf '\033[1;32m')Installation complete.$(printf '\033[0m')
 
   Start:          ./start.sh
   Stop:           ./stop.sh
-  Restart:        ./restart.sh
+  Restart:        ./restart.sh   (re-collects static files, then starts)
   Uninstall:      ./uninstall.sh
 
   Django settings: config.settings.prod

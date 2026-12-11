@@ -15,6 +15,8 @@
 ویژگی‌های کلیدی:
 
 - **دو‌زبانه**: فارسی (راست‌به‌چپ، تقویم شمسی) و انگلیسی (چپ‌به‌راست، تقویم میلادی).
+- **انتخاب‌گر تاریخ/ساعت** با تقویم ماه و صفحهٔ ساعتِ عقربه‌ای (سبک HandyControl)،
+  هماهنگ با تم روشن/تیره و با ارقام فارسی در حالت فارسی.
 - **ساعت و تاریخ زنده** در سربرگ همهٔ صفحات.
 - **بدون ثبت‌نام عمومی**: حساب‌ها فقط توسط مدیر ساخته می‌شوند.
 - **بدون اینترنت**: همهٔ کتابخانه‌ها و فونت‌ها محلی‌اند؛ نصب هم از پوشهٔ `wheels/` انجام می‌شود.
@@ -75,8 +77,11 @@ ADMIN_USERNAME=admin ADMIN_PASSWORD='admin+123' bash install.sh
 ```bash
 ./start.sh      # اجرای gunicorn در پس‌زمینه + ساخت run/gunicorn.pid
 ./stop.sh       # توقف آرام (SIGTERM) و سپس SIGKILL در صورت نیاز
-./restart.sh    # stop + start
+./restart.sh    # stop + collectstatic + start
 ```
+
+- `restart.sh` پیش از اجرا، استاتیک‌ها را با `collectstatic --noinput` تازه می‌کند
+  تا فایل‌های CSS/JS جدید (مثل `datetime-picker.css`) بدون خطای ۵۰۰ بارگذاری شوند.
 
 - آدرس پیش‌فرض: `http://127.0.0.1:8001/` (روی `0.0.0.0:8001` گوش می‌دهد).
 - پس از اجرا، `start.sh` آی‌پی شبکه/VPS، پورت و اطلاعات ورود مدیر را چاپ می‌کند.
@@ -162,6 +167,26 @@ grep '^DJANGO_ALLOWED_HOSTS=' .env
 آی‌پی‌های محلی سرور به‌صورت خودکار به فهرست اضافه می‌شوند. در حالت systemd هم
 `deployment/install_systemd.sh` مقدار `DJANGO_ALLOWED_HOSTS` را از `.env` به
 سرویس منتقل می‌کند.
+
+### ۳٫۷ به‌روزرسانی نسخهٔ نصب‌شده
+
+برای اعمال تغییرات جدید (مثل انتخاب‌گر تاریخ/ساعت و فایل
+`static/css/datetime-picker.css`) روی نصب موجود:
+
+```bash
+git pull                      # یا فایل‌های جدید را جایگزین کنید
+./restart.sh                  # collectstatic + restart
+```
+
+- `restart.sh` استاتیک‌ها را خودکار جمع می‌کند؛ نیازی به اجرای دستی
+  `collectstatic` نیست.
+- اگر وابستگی‌های پایتون عوض شده‌اند:
+  `pip install --no-index --find-links=wheels -r requirements.txt`.
+- اگر مدل‌ها عوض شده‌اند: `.venv/bin/python manage.py migrate`.
+- برای سرویس systemd: `sudo systemctl restart health-companion.service`
+  (این سرویس در هر بار اجرا خودش `migrate` و `collectstatic` را انجام می‌دهد).
+- کش PWA با تغییر `CACHE_VERSION` در `static/sw.js` به‌روز می‌شود؛ در مرورگر
+  یک‌بار صفحه را رفرش کنید.
 
 ---
 
@@ -343,6 +368,18 @@ LocalizationMiddleware (ترجمهٔ خودکار HTML در حالت en)
 - فارسی: placeholder شمسی + تقویم بازشونده (`data-jalali-datepicker`).
 - انگلیسی: placeholder `YYYY-MM-DD HH:MM` و **بدون** تقویم شمسی.
 
+### انتخاب‌گر تاریخ/ساعت (سبک HandyControl)
+`static/js/jalali_picker.js` یک پنجرهٔ واحد با تقویم ماه و صفحهٔ ساعتِ
+عقربه‌ای می‌سازد:
+- فارسی: تقویم جلالی، نام ماه‌ها/روزها و ارقام فارسی، شروع هفته از شنبه.
+- انگلیسی: تقویم میلادی، برچسب‌های انگلیسی و شروع هفته از یکشنبه.
+- انتخاب ماه با کلیک روی عنوان، ساعت/دقیقه با صفحهٔ عقربه‌ای یا ورودی عددی،
+  دکمه‌های «اکنون» و «پاک‌کردن» و «تأیید».
+- مقدار نوشته‌شده در input دقیقاً همان قالبِ پارس سمت سرور است
+  (`۱۴۰۴/۰۸/۱۹ ۱۴:۳۵` در فارسی و `2026-12-10 14:35` در انگلیسی).
+- استایل در `static/css/datetime-picker.css` است و همهٔ رنگ‌ها/فونت را از
+  متغیرهای `theme.css` می‌گیرد؛ بنابراین در حالت روشن و تیره هماهنگ می‌ماند.
+
 ### `apps/tracking/templatetags/jalali_tags.py`
 فیلترهای قالب:
 - `|jalali` → `local_date` (شمسی/میلادی بر اساس زبان)
@@ -480,8 +517,9 @@ JSON، فیلتر/CSV/HTMX/صفحه‌بندی گزارش، احراز هویت�
 پس از تغییر استاتیک در تولید:
 
 ```bash
+./restart.sh                       # خودش collectstatic را اجرا می‌کند
+# یا به‌صورت دستی:
 .venv/bin/python manage.py collectstatic --noinput
-./restart.sh
 ```
 
 ---
