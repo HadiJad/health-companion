@@ -255,10 +255,10 @@ $(printf '\033[1;32m')Update complete.$(printf '\033[0m')
 
 EOF
 
-if declare -F print_access_info >/dev/null 2>&1 || [ -f "$SCRIPT_DIR/deployment/access_info.sh" ]; then
+if [ "$RESTART_SERVICE" -eq 1 ] && [ "$SYSTEMD_MODE" -eq 1 ] && [ -f "$SCRIPT_DIR/deployment/access_info.sh" ]; then
     # shellcheck disable=SC1091
     . "$SCRIPT_DIR/deployment/access_info.sh"
-    if [ "$RESTART_SERVICE" -eq 1 ] && declare -F print_access_info >/dev/null 2>&1; then
+    if declare -F print_access_info >/dev/null 2>&1; then
         print_access_info "$APP_PORT" "$ADMIN_USERNAME" "$ADMIN_PASSWORD"
     fi
 fi
