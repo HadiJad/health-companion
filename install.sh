@@ -159,7 +159,7 @@ python manage.py check
 # ---------------------------------------------------------------------------
 # 6) Make the runtime scripts executable
 # ---------------------------------------------------------------------------
-chmod +x start.sh stop.sh restart.sh install.sh uninstall.sh deployment/*.sh 2>/dev/null || true
+chmod +x start.sh stop.sh restart.sh update.sh install.sh uninstall.sh deployment/*.sh 2>/dev/null || true
 
 cat <<EOF
 
@@ -168,6 +168,7 @@ $(printf '\033[1;32m')Installation complete.$(printf '\033[0m')
   Start:          ./start.sh
   Stop:           ./stop.sh
   Restart:        ./restart.sh   (re-collects static files, then starts)
+  Update:         ./update.sh    (pulls latest code from GitHub, keeps data)
   Uninstall:      ./uninstall.sh
 
   Django settings: config.settings.prod

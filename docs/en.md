@@ -62,7 +62,7 @@ bash install.sh
    with `Bad Request (400)`.
 4. Runs `migrate` and `collectstatic` (all assets are local).
 5. Creates the default administrator `admin` with password `admin+123`.
-6. Makes `start.sh` / `stop.sh` / `restart.sh` / `uninstall.sh` executable.
+6. Makes `start.sh` / `stop.sh` / `restart.sh` / `update.sh` / `uninstall.sh` executable.
 
 When it finishes, the installer prints the local URL, the LAN/VPS IP, the port,
 and the administrator username/password.
@@ -86,6 +86,7 @@ ADMIN_USERNAME=admin ADMIN_PASSWORD='admin+123' bash install.sh
 ./start.sh      # start gunicorn in the background; writes run/gunicorn.pid
 ./stop.sh       # graceful SIGTERM, then SIGKILL if needed
 ./restart.sh    # stop + collectstatic + start
+./update.sh     # pull latest code from GitHub + migrate/collectstatic + restart (keeps data)
 ```
 
 - `restart.sh` refreshes static files with `collectstatic --noinput` before
@@ -189,27 +190,72 @@ the server's own LAN addresses are added automatically. When using systemd,
 
 ### 3.7 Updating an existing installation
 
-To apply new changes (for example the date/time picker and
-`static/css/datetime-picker.css`) to an existing installation:
+Updating the whole project is a single command:
 
 ```bash
-git pull                      # or copy the new files over
-./restart.sh                  # collectstatic + restart
+./update.sh                   # or: bash update.sh
 ```
+
+`update.sh` performs these steps in order:
+
+1. Stops the running service (or `systemctl stop` when an active systemd unit
+   can be controlled).
+2. Backs up `.env` and `db.sqlite3` (if present) under
+   `backups/update-YYYYMMDD-HHMMSS/`.
+3. Fetches the latest `main` branch from
+   `https://github.com/HadiJad/health-companion.git`. If the directory is not a
+   git checkout yet, it initializes the repository with that remote. Only tracked
+   source files are replaced and **`git clean` is never run**.
+4. If tracked local source changes exist, they are saved in `git stash` first and
+   re-applied after the update when possible (on conflict, the clean updated tree
+   is kept and the changes stay safely in stash).
+5. Updates Python packages from `wheels/` (offline; falls back to online if
+   wheels are missing), then runs `migrate --noinput`, `collectstatic --noinput`
+   and `manage.py check`.
+6. Restarts the service with `restart.sh` (or `systemctl restart` in systemd
+   mode) and prints access information.
+
+**User data is never deleted**: `.env`, `db.sqlite3`, `media/`, `logs/`, `run/`
+and `.venv/` are preserved; migrations only apply new schema/data changes and no
+flush/reset command is run.
+
+`update.sh` options:
+
+```bash
+./update.sh --no-restart       # update code/migrations/static without starting the service
+./update.sh --branch main      # choose branch (default: main)
+./update.sh --repo URL         # choose repository (default: HadiJad/health-companion)
+./update.sh --help             # show help
+```
+
+Environment variables are also supported:
+`UPDATE_BRANCH=main UPDATE_REPO_URL=... ./update.sh`.
+
+> Only fetching code from GitHub needs internet access; running the application
+> itself remains fully offline. The manual alternative below still works when
+> there are no local source changes:
+>
+> ```bash
+> git pull
+> ./restart.sh
+> ```
+
+Additional notes:
 
 - `restart.sh` collects static files automatically; running `collectstatic`
   by hand is not required.
 - If the site still shows `Server Error (500)` after an update, an old
   instance is probably still bound to the port. `./stop.sh` now removes it;
   run `./restart.sh` again.
-- If Python dependencies changed:
-  `pip install --no-index --find-links=wheels -r requirements.txt`.
-- If models changed: `.venv/bin/python manage.py migrate` (this applies migration
-  `0002_mealplan_mealplanfood_mealplanentry_and_more` for meal plans).
+- If models changed, `update.sh` runs `migrate` automatically (this applies
+  migration `0002_mealplan_mealplanfood_mealplanentry_and_more` for meal plans).
+  Manual command: `.venv/bin/python manage.py migrate`.
 - To use automatic language selection, keep `GEO_LANGUAGE_ENABLED=1` in `.env`
   (or set it to `0` to disable) and run `./restart.sh`. This feature needs no
   package or online service.
-- With systemd: `sudo systemctl restart health-companion.service` (the unit
+- With systemd: if `update.sh` has non-interactive sudo access it runs
+  `systemctl stop/restart health-companion.service` itself; otherwise run
+  `sudo systemctl restart health-companion.service` after the update (the unit
   runs `migrate` and `collectstatic` on every start).
 - The PWA cache is refreshed through `CACHE_VERSION` in `static/sw.js`;
   reload the page once in the browser.
@@ -221,7 +267,7 @@ git pull                      # or copy the new files over
 ```
 health/
 ├── manage.py
-├── install.sh · start.sh · stop.sh · restart.sh · uninstall.sh
+├── install.sh · start.sh · stop.sh · restart.sh · update.sh · uninstall.sh
 ├── .env.example · requirements.txt · wheels/
 ├── config/
 │   ├── settings/{base,dev,prod}.py   # base / dev / production
@@ -650,6 +696,7 @@ Run only the meal-plan tests:
 | change meal-plan rules | `apps/tracking/meal_plan_service.py` (`MIN_FOODS_PER_MEAL`, `MIN_UNIQUE_FOODS`, `MAX_PLAN_DAYS`, assignment algorithm) |
 | update the Iranian IP range list | `apps/localization/data/iran_ip_ranges.txt` (one CIDR per line; IPv4 and IPv6) |
 | disable/enable automatic language selection | `.env` → `GEO_LANGUAGE_ENABLED=0` or `1` |
+| update the whole project from GitHub | `./update.sh` (backup in `backups/`, no data deleted) |
 | change port/host | `.env` (`APP_PORT`, `APP_HOST`) |
 | create an admin user | `python manage.py create_admin` |
 | generate demo data | `python manage.py seed_demo` |
@@ -685,6 +732,7 @@ After changing static files in production:
 | language won't change | clear the `django_language` cookie and select again |
 | automatic language does not match the IP country | check `GEO_LANGUAGE_ENABLED=1`; behind a proxy/CDN send `CF-IPCountry` or `X-Forwarded-For`/`X-Real-IP` correctly; private/local IPs default to Persian |
 | meal plan repeats a food | each meal needs at least 7 distinct foods and 21 distinct foods in total; read the warnings above the form |
+| `update.sh` fails to fetch from GitHub | check internet access to `github.com`, then run `./update.sh` again; data and `backups/` are untouched |
 | `admin` can't log in | `python manage.py create_admin --reset` |
 
 ---
@@ -717,6 +765,11 @@ After changing static files in production:
   `apps/localization/geo.py`, the offline list `data/iran_ip_ranges.txt`, the
   `GEO_LANGUAGE_ENABLED` setting and 10 new tests; manual 🌐 language choice is
   fully preserved and no network request is made.
+- **Update script**: added `update.sh` to pull the latest code from
+  `github.com/HadiJad/health-companion` with backups of `.env` and `db.sqlite3`,
+  full data preservation, `git stash` for local changes, then dependency/migration/
+  static updates and a service restart; added `backups/` to `.gitignore` and
+  updated `install.sh` and documentation.
 - **Translations/docs**: added English translation keys for meal-plan and dashboard
   strings in `translations.py` and updated Persian/English docs and README.
 - **Tests**: 215 tests pass in total (previously 205).

@@ -59,7 +59,7 @@ bash install.sh
    یا VPS رخ ندهد.
 4. اجرای `migrate` و `collectstatic` (استاتیک‌ها محلی‌اند).
 5. ساخت حساب مدیر پیش‌فرض `admin` با گذرواژهٔ `admin+123`.
-6. قابل‌اجرا کردن `start.sh` / `stop.sh` / `restart.sh` / `uninstall.sh`.
+6. قابل‌اجرا کردن `start.sh` / `stop.sh` / `restart.sh` / `update.sh` / `uninstall.sh`.
 
 در پایان نصب، آدرس محلی، آی‌پی شبکه/VPS، پورت و نام کاربری/گذرواژهٔ مدیر
 به‌صورت خلاصه نمایش داده می‌شود.
@@ -83,6 +83,7 @@ ADMIN_USERNAME=admin ADMIN_PASSWORD='admin+123' bash install.sh
 ./start.sh      # اجرای gunicorn در پس‌زمینه + ساخت run/gunicorn.pid
 ./stop.sh       # توقف آرام (SIGTERM) و سپس SIGKILL در صورت نیاز
 ./restart.sh    # stop + collectstatic + start
+./update.sh     # دریافت آخرین کد از GitHub + migrate/collectstatic + restart (بدون حذف داده)
 ```
 
 - `restart.sh` پیش از اجرا، استاتیک‌ها را با `collectstatic --noinput` تازه می‌کند
@@ -184,28 +185,71 @@ grep '^DJANGO_ALLOWED_HOSTS=' .env
 
 ### ۳٫۷ به‌روزرسانی نسخهٔ نصب‌شده
 
-برای اعمال تغییرات جدید (مثل انتخاب‌گر تاریخ/ساعت و فایل
-`static/css/datetime-picker.css`) روی نصب موجود:
+به‌روزرسانی کامل پروژه با یک فرمان انجام می‌شود:
 
 ```bash
-git pull                      # یا فایل‌های جدید را جایگزین کنید
-./restart.sh                  # collectstatic + restart
+./update.sh                   # یا: bash update.sh
 ```
+
+`update.sh` این مراحل را به‌ترتیب انجام می‌دهد:
+
+1. توقف سرویس در حال اجرا (یا `systemctl stop` اگر سرویس systemd فعال و قابل
+   کنترل باشد).
+2. ساخت پشتیبان از `.env` و `db.sqlite3` در
+   `backups/update-YYYYMMDD-HHMMSS/` (اگر این فایل‌ها وجود داشته باشند).
+3. دریافت آخرین کد شاخهٔ `main` از
+   `https://github.com/HadiJad/health-companion.git`. اگر پوشه مخزن git نباشد،
+   مخزن به‌صورت خودکار با همان remote مقداردهی می‌شود. فقط فایل‌های کدِ
+   ردیابی‌شده جایگزین می‌شوند و **هیچ‌گاه `git clean` اجرا نمی‌شود**.
+4. اگر تغییر کد محلی ردیابی‌شده باشد، ابتدا در `git stash` ذخیره و پس از
+   به‌روزرسانی در صورت امکان بازگردانده می‌شود (در صورت تداخل، کد تمیز جدید حفظ
+   و تغییرات در stash باقی می‌ماند).
+5. به‌روزرسانی بسته‌های پایتون از `wheels/` (نصب آفلاین؛ در نبود wheels تلاش
+   آنلاین)، سپس `migrate --noinput`، `collectstatic --noinput` و `manage.py check`.
+6. ری‌استارت سرویس با `restart.sh` (یا `systemctl restart` در حالت systemd) و
+   نمایش اطلاعات دسترسی.
+
+**داده‌ها هرگز پاک نمی‌شوند**: `.env`، `db.sqlite3`، `media/`، `logs/`، `run/`
+و `.venv/` حفظ می‌شوند؛ مایگریشن‌ها فقط تغییرات جدید دیتابیس را اعمال می‌کنند و
+هیچ دستور flush/reset اجرا نمی‌شود.
+
+گزینه‌های `update.sh`:
+
+```bash
+./update.sh --no-restart       # فقط کد/مایگریشن/استاتیک را به‌روز کن، سرویس را اجرا نکن
+./update.sh --branch main      # انتخاب شاخه (پیش‌فرض: main)
+./update.sh --repo URL         # انتخاب مخزن (پیش‌فرض: HadiJad/health-companion)
+./update.sh --help             # راهنما
+```
+
+یا با متغیر محیطی: `UPDATE_BRANCH=main UPDATE_REPO_URL=... ./update.sh`.
+
+> فقط دریافت کد از GitHub به اینترنت نیاز دارد؛ اجرای خود برنامه همچنان کاملاً
+> آفلاین است. اگر تغییرات کد محلی ندارید، جایگزین دستی مراحل زیر هم ممکن است:
+>
+> ```bash
+> git pull
+> ./restart.sh
+> ```
+
+نکات تکمیلی:
 
 - `restart.sh` استاتیک‌ها را خودکار جمع می‌کند؛ نیازی به اجرای دستی
   `collectstatic` نیست.
 - اگر بعد از به‌روزرسانی هنوز `Server Error (500)` دیدید، احتمالاً نمونهٔ قدیمی
   هنوز روی پورت مانده است. `./stop.sh` اکنون آن را حذف می‌کند؛ دوباره
   `./restart.sh` را اجرا کنید.
-- اگر وابستگی‌های پایتون عوض شده‌اند:
-  `pip install --no-index --find-links=wheels -r requirements.txt`.
-- اگر مدل‌ها عوض شده‌اند: `.venv/bin/python manage.py migrate` (برای برنامهٔ غذایی
-  مایگریشن `0002_mealplan_mealplanfood_mealplanentry_and_more` اعمال می‌شود).
+- اگر مدل‌ها عوض شده‌اند، `update.sh` خودش `migrate` را اجرا می‌کند (برای برنامهٔ
+  غذایی مایگریشن `0002_mealplan_mealplanfood_mealplanentry_and_more` اعمال
+  می‌شود). اجرای دستی: `.venv/bin/python manage.py migrate`.
 - برای استفاده از انتخاب خودکار زبان، در `.env` مقدار `GEO_LANGUAGE_ENABLED=1`
   را نگه دارید (یا برای غیرفعال‌سازی `0` بگذارید) و سپس `./restart.sh` را اجرا کنید.
   این قابلیت به هیچ بسته یا سرویس اینترنتی نیاز ندارد.
-- برای سرویس systemd: `sudo systemctl restart health-companion.service`
-  (این سرویس در هر بار اجرا خودش `migrate` و `collectstatic` را انجام می‌دهد).
+- برای سرویس systemd: اگر `update.sh` دسترسی sudo غیرتعاملی داشته باشد خودش
+  `systemctl stop/restart health-companion.service` را انجام می‌دهد؛ در غیر این
+  صورت پس از به‌روزرسانی دستی `sudo systemctl restart health-companion.service`
+  را اجرا کنید (این سرویس در هر بار اجرا خودش `migrate` و `collectstatic` را
+  انجام می‌دهد).
 - کش PWA با تغییر `CACHE_VERSION` در `static/sw.js` به‌روز می‌شود؛ در مرورگر
   یک‌بار صفحه را رفرش کنید.
 
@@ -216,7 +260,7 @@ git pull                      # یا فایل‌های جدید را جایگز�
 ```
 health/
 ├── manage.py
-├── install.sh · start.sh · stop.sh · restart.sh · uninstall.sh
+├── install.sh · start.sh · stop.sh · restart.sh · update.sh · uninstall.sh
 ├── .env.example · requirements.txt · wheels/
 ├── config/
 │   ├── settings/{base,dev,prod}.py   # تنظیمات پایه/توسعه/تولید
@@ -640,6 +684,7 @@ python manage.py create_admin --username boss --password 'S3cret!'
 | قواعد برنامهٔ غذایی را عوض کنم | `apps/tracking/meal_plan_service.py` (`MIN_FOODS_PER_MEAL`، `MIN_UNIQUE_FOODS`، `MAX_PLAN_DAYS`، الگوریتم تخصیص) |
 | فهرست بازه‌های IP ایران را به‌روز کنم | `apps/localization/data/iran_ip_ranges.txt` (یک CIDR در هر خط؛ IPv4 و IPv6) |
 | انتخاب خودکار زبان را خاموش/روشن کنم | `.env` → `GEO_LANGUAGE_ENABLED=0` یا `1` |
+| کل پروژه را از GitHub به‌روز کنم | `./update.sh` (پشتیبان در `backups/`، بدون حذف داده‌ها) |
 | پورت/میزبان را عوض کنم | `.env` (`APP_PORT`, `APP_HOST`) |
 | کاربر مدیر بسازم | `python manage.py create_admin` |
 | دادهٔ نمونه بسازم | `python manage.py seed_demo` |
@@ -675,6 +720,7 @@ python manage.py create_admin --username boss --password 'S3cret!'
 | زبان عوض نمی‌شود | کوکی `django_language` را پاک کنید و دوباره انتخاب کنید |
 | زبان خودکار با IP کشور مطابق انتظار نیست | بررسی کنید `GEO_LANGUAGE_ENABLED=1` باشد؛ پشت پروکسی/CDN هدر `CF-IPCountry` یا `X-Forwarded-For`/`X-Real-IP` را درست بفرستید؛ IPهای خصوصی/محلی طبق پیش‌فرض فارسی می‌شوند |
 | برنامهٔ غذایی تکرار دارد | هر وعده حداقل ۷ غذای مجزا و مجموعاً ۲۱ غذای مجزا لازم دارد؛ هشدارهای بالای فرم را بخوانید |
+| `update.sh` خطای دریافت از GitHub می‌دهد | اتصال اینترنت/دسترسی به `github.com` را بررسی کنید و دوباره `./update.sh` را اجرا کنید؛ داده‌ها و پشتیبان `backups/` دست‌نخورده‌اند |
 | `admin` وارد نمی‌شود | `python manage.py create_admin --reset` |
 
 ---
@@ -706,6 +752,11 @@ python manage.py create_admin --username boss --password 'S3cret!'
   `apps/localization/geo.py`، فهرست آفلاین `data/iran_ip_ranges.txt`، تنظیم
   `GEO_LANGUAGE_ENABLED` و ۱۰ تست جدید؛ حفظ کامل انتخاب دستی زبان از منوی 🌐 و
   عدم ارسال هیچ درخواست شبکه‌ای.
+- **اسکریپت به‌روزرسانی**: افزودن `update.sh` برای دریافت آخرین کد از
+  `github.com/HadiJad/health-companion` با پشتیبان‌گیری از `.env` و `db.sqlite3`،
+  حفظ کامل داده‌ها و `git stash` برای تغییرات محلی، سپس به‌روزرسانی وابستگی‌ها،
+  مایگریشن، استاتیک و ری‌استارت سرویس؛ افزودن `backups/` به `.gitignore` و
+  به‌روزرسانی `install.sh` و مستندات.
 - **ترجمه‌ها/مستندات**: افزودن کلیدهای انگلیسی برنامهٔ غذایی و داشبورد به
   `translations.py` و به‌روزرسانی مستندات فارسی و انگلیسی و README.
 - **تست‌ها**: مجموعاً ۲۱۵ تست موفق (قبلاً ۲۰۵ تست).

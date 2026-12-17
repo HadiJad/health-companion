@@ -47,6 +47,11 @@ bash install.sh
 - کاربر مدیر پیش‌فرض: **`admin`** — گذرواژه: **`admin+123`**
   (پس از اولین ورود تغییر دهید).
 - اجرا/توقف: `./start.sh` · `./stop.sh` · `./restart.sh`
+- **به‌روزرسانی از GitHub**: `./update.sh` — کد جدید را از
+  `github.com/HadiJad/health-companion` می‌گیرد، وابستگی‌ها/مایگریشن‌ها/استاتیک‌ها
+  را به‌روز می‌کند و سرویس را ری‌استارت می‌کند؛ **هیچ داده‌ای پاک نمی‌شود**
+  (`.env`، `db.sqlite3`، `media/`، `logs/` و `.venv/` حفظ می‌شوند و قبل از
+  به‌روزرسانی از `.env` و دیتابیس در `backups/` پشتیبان گرفته می‌شود).
 - `stop.sh`/`restart.sh` هر نمونهٔ قدیمی یا جاماندهٔ gunicorn را که هنوز پورت را
   گرفته باشد متوقف می‌کنند (جلوگیری از خطای `Server Error (500)` بعد از تغییر
   نام/جابه‌جایی پوشه). `start.sh` پاسخ HTTP را هم بررسی می‌کند.
@@ -81,6 +86,31 @@ ADMIN_USERNAME=admin ADMIN_PASSWORD='admin+123' bash install.sh
 
 ---
 
+## به‌روزرسانی از GitHub (بدون حذف داده‌ها)
+
+هر زمان که نسخهٔ جدیدی در مخزن `HadiJad/health-companion` منتشر شد، فقط اجرا کنید:
+
+```bash
+./update.sh
+```
+
+این اسکریپت به‌صورت خودکار:
+
+1. سرویس را متوقف می‌کند و از `.env` و `db.sqlite3` در
+   `backups/update-YYYYMMDD-HHMMSS/` پشتیبان می‌گیرد.
+2. آخرین کد شاخهٔ `main` را از `https://github.com/HadiJad/health-companion.git`
+   می‌گیرد (بدون `git clean`؛ فایل‌های داده‌ای نادیده‌گرفته‌شده دست‌نخورده می‌مانند).
+3. وابستگی‌های پایتون را از `wheels/` (آفلاین) به‌روز می‌کند،
+   `migrate` و `collectstatic` و `check` را اجرا می‌کند و سرویس را ری‌استارت می‌کند.
+
+داده‌های شما شامل `.env`، `db.sqlite3`، `media/`، `logs/`، `run/` و `.venv/`
+هرگز پاک یا بازنویسی نمی‌شوند. اگر تغییرات کد محلی داشته باشید در `git stash`
+ذخیره و در صورت امکان بازگردانده می‌شوند. گزینه‌ها: `--no-restart`،
+`--branch NAME`، `--repo URL` و `--help`. (فقط برای دریافت کد از GitHub به
+اینترنت نیاز است؛ اجرای خود برنامه همچنان آفلاین است.)
+
+---
+
 ## اجرای توسعه (اختیاری)
 
 ```bash
@@ -101,6 +131,8 @@ python manage.py runserver
 |---|---|
 | `bash install.sh` | نصب کامل آفلاین + ساخت مدیر `admin` |
 | `./start.sh` / `./stop.sh` / `./restart.sh` | مدیریت سرویس gunicorn (`restart.sh` استاتیک‌ها را هم دوباره جمع می‌کند) |
+| `./update.sh` | به‌روزرسانی کامل پروژه از GitHub بدون حذف داده‌ها و ری‌استارت سرویس |
+| `./update.sh --no-restart` | به‌روزرسانی کد/مایگریشن/استاتیک بدون اجرای مجدد سرویس |
 | `bash uninstall.sh` | حذف کامل پروژه (با تأیید) |
 | `bash uninstall.sh --keep-data` | پشتیبان‌گیری از دیتابیس/مدیا و سپس حذف کامل |
 | `bash uninstall.sh --yes` | حذف کامل بدون پرسش تأیید |
@@ -150,7 +182,7 @@ apps/
 templates/     قالب‌ها
 static/        CSS/JS/فونت/vendors + PWA
 docs/          مستندات فارسی و انگلیسی
-install.sh · start.sh · stop.sh · restart.sh · uninstall.sh
+install.sh · start.sh · stop.sh · restart.sh · update.sh · uninstall.sh
 wheels/        بسته‌های آفلاین pip
 ```
 
