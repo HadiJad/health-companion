@@ -15,8 +15,9 @@
     </div>
     <div class="d-flex gap-2 flex-wrap">
         <a class="btn btn-sm btn-brand" href="{% url 'tracking:water_create' %}">💧 ثبت آب</a>
-        <a class="btn btn-sm btn-outline-secondary" href="{% url 'tracking:food_create' %}">🍲 ثبت غذا</a>
-        <a class="btn btn-sm btn-outline-secondary" href="{% url 'tracking:exercise_create' %}">🏃 ثبت ورزش</a>
+        <a class="btn btn-sm btn-brand" href="{% url 'tracking:food_create' %}">🍲 ثبت غذا</a>
+        <a class="btn btn-sm btn-brand" href="{% url 'tracking:exercise_create' %}">🏃 ثبت ورزش</a>
+        <a class="btn btn-sm btn-brand" href="{% url 'tracking:meal_plan' %}">🍽️ برنامه غذایی</a>
     </div>
 </div>
 
@@ -141,6 +142,60 @@
                 </div>
             </div>
         </div>
+    </div>
+</div>
+
+<!-- برنامه غذایی امروز -->
+<div class="card border-0 shadow-sm mt-3">
+    <div class="card-body p-3">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+            <div>
+                <h2 class="section-title mb-0">🍽️ برنامه غذایی امروز</h2>
+                <div class="page-subtitle small">{{ meal_plan.day_weekday }} · {{ meal_plan.day_date }}</div>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+                {% if meal_plan.plan %}
+                <a class="btn btn-sm btn-brand" href="{% url 'tracking:meal_plan_detail' meal_plan.plan.pk %}">مشاهده برنامه</a>
+                {% endif %}
+                <a class="btn btn-sm btn-outline-secondary" href="{% url 'tracking:meal_plan' %}">همهٔ برنامه‌ها</a>
+            </div>
+        </div>
+
+        {% if meal_plan.has_active %}
+        <div class="row g-2">
+            {% for meal in meal_plan.meals %}
+            <div class="col-12 col-md-4">
+                <div class="dash-meal">
+                    <span class="tile-icon tile-food" aria-hidden="true">{{ meal.icon }}</span>
+                    <div>
+                        <div class="stat-goal">{{ meal.label }}</div>
+                        <div class="fw-bold">{{ meal.name }}</div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="small text-muted mt-2">
+            <span class="badge badge-soft badge-food">{{ meal_plan.period }}</span>
+            {{ meal_plan.range }}
+        </div>
+        {% elif meal_plan.has_plan %}
+        <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+            <div>
+                <div class="fw-bold">{{ meal_plan.title }}</div>
+                <div class="small text-muted">
+                    <span class="badge badge-soft badge-food">{{ meal_plan.period }}</span>
+                    {{ meal_plan.range }}
+                </div>
+            </div>
+            <span class="badge badge-soft badge-stress">برنامه‌ای برای امروز ندارید</span>
+        </div>
+        {% else %}
+        <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+            <p class="mb-0 text-muted">هنوز برنامه غذایی نساخته‌اید. لیست غذاها را وارد کنید تا برنامهٔ هفتگی شما ساخته شود.</p>
+            <a class="btn btn-sm btn-brand" href="{% url 'tracking:meal_plan' %}">ساخت برنامه غذایی</a>
+        </div>
+        {% endif %}
     </div>
 </div>
 

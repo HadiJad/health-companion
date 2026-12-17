@@ -10,11 +10,16 @@ from apps.jalali_admin import JalaliModelAdmin
 from apps.localization.dates import local_datetime
 from apps.localization.formatting import local_digits
 
+from apps.localization.dates import local_date
+
 from .models import (
     ExerciseLog,
     FoodIngredient,
     FoodLog,
     Ingredient,
+    MealPlan,
+    MealPlanEntry,
+    MealPlanFood,
     Profile,
     SleepLog,
     StressLog,
@@ -132,6 +137,45 @@ class SupplementLogAdmin(JalaliModelAdmin):
     @admin.display(description="مصرف واقعی", ordering="taken_at")
     def taken_at_jalali(self, obj: SupplementLog) -> str:
         return local_datetime(obj.taken_at) if obj.taken_at else "—"
+
+
+@admin.register(MealPlanFood)
+class MealPlanFoodAdmin(JalaliModelAdmin):
+    list_display = ("user", "meal_type", "name", "created_at_jalali")
+    list_filter = ("meal_type", "created_at")
+    search_fields = ("user__username", "name")
+
+    @admin.display(description="زمان ایجاد", ordering="created_at")
+    def created_at_jalali(self, obj: MealPlanFood) -> str:
+        return local_datetime(obj.created_at)
+
+
+@admin.register(MealPlan)
+class MealPlanAdmin(JalaliModelAdmin):
+    list_display = (
+        "user", "title", "period_type", "start_date_jalali", "end_date_jalali", "day_count",
+    )
+    list_filter = ("period_type", "start_date")
+    search_fields = ("user__username", "title")
+
+    @admin.display(description="تاریخ شروع", ordering="start_date")
+    def start_date_jalali(self, obj: MealPlan) -> str:
+        return local_date(obj.start_date)
+
+    @admin.display(description="تاریخ پایان", ordering="end_date")
+    def end_date_jalali(self, obj: MealPlan) -> str:
+        return local_date(obj.end_date)
+
+
+@admin.register(MealPlanEntry)
+class MealPlanEntryAdmin(JalaliModelAdmin):
+    list_display = ("plan", "date_jalali", "meal_type", "food_name")
+    list_filter = ("meal_type", "date")
+    search_fields = ("food_name", "plan__user__username")
+
+    @admin.display(description="تاریخ", ordering="date")
+    def date_jalali(self, obj: MealPlanEntry) -> str:
+        return local_date(obj.date)
 
 
 @admin.register(StressLog)

@@ -1,9 +1,10 @@
 """آزمون‌های دو‌زبانه بودن پروژه، حذف ثبت‌نام و دستور ساخت مدیر."""
 from datetime import date
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import NoReverseMatch, reverse
 from django.utils import translation
 
@@ -183,6 +184,81 @@ class LanguageSwitchTests(TestCase):
         self.assertIn('data-picker-mode="gregorian"', content)
         self.assertIn("gregorian-input", content)
         self.assertNotIn("data-jalali-datepicker", content)
+
+
+class GeoLanguageTests(TestCase):
+    """انتخاب خودکار زبان بر اساس کشور IP کاربر."""
+
+    def setUp(self):
+        self.login_url = reverse("accounts:login")
+
+    def test_iran_ip_shows_persian(self):
+        response = self.client.get(self.login_url, REMOTE_ADDR="2.144.0.1")
+        self.assertContains(response, "سلامت یار")
+        self.assertNotContains(response, "Health Companion")
+
+    def test_iran_ipv6_shows_persian(self):
+        response = self.client.get(self.login_url, REMOTE_ADDR="2a14:ef80::1")
+        self.assertContains(response, "سلامت یار")
+
+    def test_foreign_ip_shows_english(self):
+        response = self.client.get(self.login_url, REMOTE_ADDR="8.8.8.8")
+        self.assertContains(response, "Sign in to Health Companion")
+        self.assertNotContains(response, "ورود به Health Companion")
+
+    def test_foreign_ipv6_shows_english(self):
+        response = self.client.get(self.login_url, REMOTE_ADDR="2001:4860:4860::8888")
+        self.assertContains(response, "Sign in to Health Companion")
+
+    def test_private_ip_defaults_to_persian(self):
+        response = self.client.get(self.login_url, REMOTE_ADDR="192.168.1.5")
+        self.assertContains(response, "سلامت یار")
+
+    def test_country_header_has_priority_over_ip(self):
+        response = self.client.get(
+            self.login_url, REMOTE_ADDR="8.8.8.8", HTTP_CF_IPCOUNTRY="IR"
+        )
+        self.assertContains(response, "سلامت یار")
+
+        response = self.client.get(
+            self.login_url, REMOTE_ADDR="2.144.0.1", HTTP_CF_IPCOUNTRY="US"
+        )
+        self.assertContains(response, "Sign in to Health Companion")
+
+    def test_unknown_country_header_falls_back_to_ip(self):
+        response = self.client.get(
+            self.login_url, REMOTE_ADDR="8.8.8.8", HTTP_CF_IPCOUNTRY="XX"
+        )
+        self.assertContains(response, "Sign in to Health Companion")
+
+    def test_forwarded_for_is_used_behind_proxy(self):
+        response = self.client.get(
+            self.login_url,
+            REMOTE_ADDR="127.0.0.1",
+            HTTP_X_FORWARDED_FOR="8.8.8.8, 10.0.0.1",
+        )
+        self.assertContains(response, "Sign in to Health Companion")
+
+        response = self.client.get(
+            self.login_url,
+            REMOTE_ADDR="127.0.0.1",
+            HTTP_X_FORWARDED_FOR="2.144.0.1, 10.0.0.1",
+        )
+        self.assertContains(response, "سلامت یار")
+
+    def test_manual_language_choice_is_not_overridden(self):
+        self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = "fa"
+        response = self.client.get(self.login_url, REMOTE_ADDR="8.8.8.8")
+        self.assertContains(response, "سلامت یار")
+
+        self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = "en"
+        response = self.client.get(self.login_url, REMOTE_ADDR="2.144.0.1")
+        self.assertContains(response, "Sign in to Health Companion")
+
+    @override_settings(GEO_LANGUAGE_ENABLED=False)
+    def test_can_disable_auto_language(self):
+        response = self.client.get(self.login_url, REMOTE_ADDR="8.8.8.8")
+        self.assertContains(response, "سلامت یار")
 
 
 class DefaultAdminCommandTests(TestCase):

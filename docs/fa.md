@@ -15,6 +15,11 @@
 ویژگی‌های کلیدی:
 
 - **دو‌زبانه**: فارسی (راست‌به‌چپ، تقویم شمسی) و انگلیسی (چپ‌به‌راست، تقویم میلادی).
+- **انتخاب خودکار زبان بر اساس کشور IP**: IP ایران → فارسی، IP غیرایران → انگلیسی
+  (کاملاً آفلاین و با حفظ انتخاب دستی کاربر از منوی 🌐).
+- **برنامه غذایی هوشمند**: ثبت غذاهای دلخواه به تفکیک صبحانه/ناهار/شام و ساخت
+  برنامهٔ هفتگی، ماهانه (شمسی)، فصلی یا بازهٔ دلخواه؛ بدون تکرار هیچ غذایی در طول
+  هفته و با چرخش تنوع بین هفته‌ها.
 - **انتخاب‌گر تاریخ/ساعت** با تقویم ماه و صفحهٔ ساعتِ عقربه‌ای (سبک HandyControl)،
   هماهنگ با تم روشن/تیره و با ارقام فارسی در حالت فارسی.
 - **ساعت و تاریخ زنده** در سربرگ همهٔ صفحات.
@@ -194,7 +199,11 @@ git pull                      # یا فایل‌های جدید را جایگز�
   `./restart.sh` را اجرا کنید.
 - اگر وابستگی‌های پایتون عوض شده‌اند:
   `pip install --no-index --find-links=wheels -r requirements.txt`.
-- اگر مدل‌ها عوض شده‌اند: `.venv/bin/python manage.py migrate`.
+- اگر مدل‌ها عوض شده‌اند: `.venv/bin/python manage.py migrate` (برای برنامهٔ غذایی
+  مایگریشن `0002_mealplan_mealplanfood_mealplanentry_and_more` اعمال می‌شود).
+- برای استفاده از انتخاب خودکار زبان، در `.env` مقدار `GEO_LANGUAGE_ENABLED=1`
+  را نگه دارید (یا برای غیرفعال‌سازی `0` بگذارید) و سپس `./restart.sh` را اجرا کنید.
+  این قابلیت به هیچ بسته یا سرویس اینترنتی نیاز ندارد.
 - برای سرویس systemd: `sudo systemctl restart health-companion.service`
   (این سرویس در هر بار اجرا خودش `migrate` و `collectstatic` را انجام می‌دهد).
 - کش PWA با تغییر `CACHE_VERSION` در `static/sw.js` به‌روز می‌شود؛ در مرورگر
@@ -215,10 +224,10 @@ health/
 │   ├── wsgi.py / asgi.py
 ├── apps/
 │   ├── accounts/     # ورود/خروج، گذرواژه، پروفایل، ساخت مدیر
-│   ├── tracking/     # ۱۰ مدل داده + CRUD + فرم‌ها + seed_demo
-│   ├── dashboard/    # سرویس‌های آمار، نمرهٔ سلامت، JSON، sw.js
+│   ├── tracking/     # ۱۳ مدل داده + CRUD + فرم‌ها + برنامه غذایی + seed_demo
+│   ├── dashboard/    # سرویس‌های آمار، نمرهٔ سلامت، کارت برنامه غذایی امروز، JSON، sw.js
 │   ├── reports/      # فیلترها، ستون‌های گزارش، CSV/HTML/HTMX
-│   ├── localization/ # لایهٔ دو‌زبانه (ترجمه، تاریخ، ارقام، middleware)
+│   ├── localization/ # لایهٔ دو‌زبانه (ترجمه، تاریخ، ارقام، middleware، geo.py + داده IP ایران)
 │   ├── jalali_utils.py       # تبدیل/پارس/فرمت تاریخ شمسی
 │   ├── jalali_form_fields.py # فیلدهای فرم ورودی تاریخ
 │   └── jalali_admin.py       # ویجت تاریخ شمسی در پنل مدیریت
@@ -229,6 +238,12 @@ health/
 └── deployment/       # اسکریپت systemd + نمایش اطلاعات دسترسی
 ```
 
+مسیرهای جدید برنامهٔ غذایی: `apps/tracking/meal_plan_service.py` (منطق تولید
+برنامه)، `apps/tracking/meal_plan_views.py` (ویوها)، قالب‌های
+`templates/tracking/meal_plan_home.html` و `meal_plan_detail.html`، و مایگریشن
+`apps/tracking/migrations/0002_mealplan_mealplanfood_mealplanentry_and_more.py`.
+دادهٔ آفلاین تشخیص کشور در `apps/localization/data/iran_ip_ranges.txt` قرار دارد.
+
 ---
 
 ## ۵) تنظیمات (`config/settings/`)
@@ -236,13 +251,19 @@ health/
 ### `base.py`
 - `BASE_DIR`، خواندن `.env` با `django-environ`.
 - `INSTALLED_APPS`: اپ‌های جنگو + `django_filters` + چهار اپ پروژه.
-- `MIDDLEWARE`: ترتیب مهم است — `LocaleMiddleware` و بعد از آن
-  `apps.localization.middleware.LocalizationMiddleware`.
+- `MIDDLEWARE`: ترتیب مهم است — `SessionMiddleware`، سپس
+  `apps.localization.geo.GeoLanguageMiddleware` (انتخاب خودکار زبان از کشور IP
+  در نبود انتخاب دستی)، سپس `LocaleMiddleware` و بعد از آن
+  `apps.localization.middleware.LocalizationMiddleware` (ترجمهٔ خودکار HTML در
+  حالت انگلیسی). `GeoLanguageMiddleware` باید **قبل از** `LocaleMiddleware` و
+  `LocalizationMiddleware` باید **بعد از** `LocaleMiddleware` باشد.
 - `TEMPLATES`: شامل `django.template.context_processors.i18n` و
   `apps.localization.context_processors.app_globals` (تاریخ/ساعت امروز).
 - دیتابیس: از `DATABASE_URL` (پیش‌فرض SQLite؛ PostgreSQL با همان متغیر).
 - بومی‌سازی: `LANGUAGE_CODE="fa"`، `LANGUAGES=[fa,en]`، `TIME_ZONE="Asia/Tehran"`،
-  `USE_I18N=True`، `USE_TZ=True`، `LOCALE_PATHS`.
+  `USE_I18N=True`، `USE_TZ=True`، `LOCALE_PATHS`؛ تنظیمات تشخیص خودکار زبان:
+  `GEO_LANGUAGE_ENABLED` (از `.env`)، `GEO_LANGUAGE_IRAN="fa"`،
+  `GEO_LANGUAGE_OTHER="en"` و `GEO_LANGUAGE_DEFAULT="fa"`.
 - استاتیک/مدیا، امنیت (`X_FRAME_OPTIONS`, کوکی‌ها, HSTS) و `AUTH`/`LOGIN_*`.
 
 ### `dev.py`
@@ -259,6 +280,7 @@ health/
 | `DJANGO_DEBUG` | 0 در prod | حالت اشکال‌زدایی |
 | `DJANGO_ALLOWED_HOSTS` | `*` | دامنه/آی‌پی‌های مجاز (با کاما)؛ `*` برای LAN/VPS بدون خطای 400 |
 | `DATABASE_URL` | sqlite | `sqlite:///db.sqlite3` یا `postgres://…` |
+| `GEO_LANGUAGE_ENABLED` | `1` در `.env.example` / `True` در کد | فعال/غیرفعال کردن انتخاب خودکار زبان از کشور IP (`0` = غیرفعال) |
 | `APP_HOST` / `APP_PORT` | 0.0.0.0 / 8001 | آدرس bind گونیکورن |
 | `GUNICORN_WORKERS` | 3 | تعداد worker |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | admin / admin+123 | فقط در نصب |
@@ -281,6 +303,9 @@ health/
 | `ExerciseLog` | `exercise_type`، `start_time`، `end_time`، `intensity`، `location` | `duration_minutes`، `calories_burned` |
 | `SleepLog` | `bedtime`، `wake_time`، `quality` (۱–۵) | `sleep_duration_hours` |
 | `SupplementLog` | `kind`، `name`، `dosage`، `unit`، `scheduled_time`، `status`، `taken_at` | `is_taken`، `day` |
+| `MealPlanFood` | `user`، `meal_type` (صبحانه/ناهار/شام)، `name` | غذای دلخواه هر وعده؛ یکتا بر اساس `(user, meal_type, name)` |
+| `MealPlan` | `user`، `title`، `period_type` (هفتگی/ماهانه/فصلی/بازه دلخواه)، `start_date`، `end_date` | `day_count` محاسباتی؛ index روی `(user, start_date)` |
+| `MealPlanEntry` | `plan`، `date`، `meal_type`، `food` (`SET_NULL`)، `food_name` (snapshot) | یکتا بر اساس `(plan, date, meal_type)`؛ `display_name` نام به‌روز یا snapshot |
 | `StressLog` | `level` (۱–۱۰)، `note`، `logged_at` | — |
 
 **قاعدهٔ مهم**: هیچ‌کدام از مقادیر محاسباتی (سن، BMI، کالری، مدت‌ها) در دیتابیس
@@ -289,7 +314,48 @@ health/
 
 ### جداسازی داده بین کاربران
 همهٔ ویوها queryset را به `request.user` محدود می‌کنند؛ دسترسی به رکورد دیگران
-`404` می‌دهد (تست‌شده در `apps/tracking/tests/`).
+`404` می‌دهد (تست‌شده در `apps/tracking/tests/`). این قاعده در برنامهٔ غذایی هم
+برای غذاها، برنامه‌ها، نمایش جزئیات و حذف برقرار است.
+
+### برنامه غذایی (سرویس و الگوریتم)
+منطق تولید برنامه در `apps/tracking/meal_plan_service.py` است:
+
+- کاربر ابتدا در `MealPlanFood` غذاهای دلخواه هر وعده (صبحانه/ناهار/شام) را وارد
+  می‌کند؛ فرم `MealPlanFoodsForm` هر غذا را در یک خط می‌گیرد، خطوط خالی/تکراری
+  داخل همان وعده را حذف می‌کند، طول نام را حداکثر ۱۲۰ نویسه می‌داند و با ذخیره،
+  لیست هر وعده را جایگزین می‌کند (بدون دست‌زدن به کاربران دیگر).
+- انواع دوره در `MealPlanGenerateForm`: `week` (هفتهٔ شنبه تا جمعه)، `month`
+  (کل ماه شمسی شامل تاریخ مرجع)، `season` (کل فصل شمسی)، و `custom` (بازهٔ دلخواه
+  با تاریخ پایان الزامی و حداکثر ۳۶۶ روز). مرزهای شمسی با `jdatetime` و
+  `apps.jalali_utils` محاسبه و تاریخ‌ها میلادی ذخیره می‌شوند.
+- برای هر وعده باید حداقل یک غذا ثبت شده باشد؛ در غیر این صورت `MealPlanError`
+  با پیام فارسی برمی‌گردد و برنامه ساخته نمی‌شود.
+- برای «بدون تکرار در طول هفته» (۲۱ وعدهٔ هفتگی = ۷ روز × ۳ وعده) به حداقل ۷ غذای
+  مجزا برای هر وعده و ۲۱ غذای مجزا در مجموع نیاز است. اگر غذاها کمتر باشند یا
+  فهرست وعده‌ها هم‌پوشانی زیادی داشته باشد، برنامه همچنان ساخته می‌شود اما
+  سرویس هشدارهای `warnings` را برمی‌گرداند و در UI به‌صورت پیام هشدار نمایش
+  داده می‌شود.
+- تخصیص غذاها به خانه‌های هفته با تطابق دوبخشی (الگوریتم Kuhn) انجام می‌شود تا هر
+  نام غذا در هر هفته فقط یک بار (حتی در وعده‌های مختلف) استفاده شود؛ خانه‌های
+  غیرقابل‌تطابق با کم‌تکرارترین گزینهٔ همان وعده پر می‌شوند.
+- بین هفته‌ها فهرست‌ها با `_rotate` می‌چرخند تا تنوع بیشتر شود و شام آخرین روز
+  هفتهٔ قبل در وعده‌های اولین روز هفتهٔ بعد تکرار نشود (در صورت نیاز با جابه‌جایی
+  هم‌وعدهٔ همان هفته یا غذای استفاده‌نشده).
+- کل ساخت برنامه در یک `transaction.atomic()` انجام و وعده‌ها با `bulk_create`
+  ذخیره می‌شوند. هر `MealPlanEntry` علاوه بر FK غذا، نام غذا را به‌صورت
+  `food_name` (snapshot) نگه می‌دارد؛ اگر غذا بعداً حذف شود `food` به `NULL`
+  می‌رود و نام snapshot باقی می‌ماند؛ اگر نام غذا تغییر کند `display_name` نام
+  جدید را نشان می‌دهد.
+- توابع کمکی: `period_range`، `week_start`، `jalali_month_range`،
+  `jalali_season_range`، `matching_is_complete`، `plan_weeks`، `weeks_display`،
+  `format_date_numeric`، `format_range` و `weekday_name` (نمایش تاریخ/روز هفته
+  مطابق زبان فعال: شمسی با ارقام فارسی در فارسی، میلادی در انگلیسی).
+- ویوها در `apps/tracking/meal_plan_views.py`: `MealPlanHomeView` (فرم‌ها + لیست
+  برنامه‌های کاربر)، `MealPlanDetailView` (جدول هفتگی/روزانه با نمایش امروز و
+  دکمهٔ چاپ)، `MealPlanDeleteView` (فقط مالک). همه نیازمند ورود هستند و رکورد
+  کاربر دیگر ۴۰۴ می‌دهد.
+- ادمین: `MealPlanFoodAdmin`، `MealPlanAdmin` و `MealPlanEntryAdmin` با نمایش
+  تاریخ شمسی/بومی‌سازی‌شده ثبت شده‌اند.
 
 ---
 
@@ -311,6 +377,9 @@ health/
 | `/track/<domain>/<pk>/delete/` | `tracking:<domain>_delete` | حذف |
 | `/reports/` | `reports:index` | فهرست گزارش‌ها |
 | `/reports/<slug>/` | `reports:report` | یک گزارش (HTML/HTMX/CSV) |
+| `/track/meal-plan/` | `tracking:meal_plan` | صفحهٔ اصلی برنامه غذایی: لیست غذاها، ساخت برنامه، لیست برنامه‌ها |
+| `/track/meal-plan/<pk>/` | `tracking:meal_plan_detail` | نمایش جدول برنامه غذایی (فقط مالک) |
+| `/track/meal-plan/<pk>/delete/` | `tracking:meal_plan_delete` | حذف برنامه غذایی (فقط مالک) |
 | `/i18n/setlang/` | `set_language` | تغییر زبان استاندارد جنگو |
 | `/admin/` | — | پنل مدیریت جنگو |
 
@@ -326,7 +395,9 @@ health/
 قالب‌ها کل رابط به انگلیسی برگردد، از ترکیب زیر استفاده شده است:
 
 ```
-LocaleMiddleware (انتخاب زبان)
+GeoLanguageMiddleware (تنظیم زبان از کشور IP در نبود کوکی دستی)
+        ↓
+LocaleMiddleware (انتخاب زبان از سشن/کوکی django_language)
         ↓
 LocalizationMiddleware (ترجمهٔ خودکار HTML در حالت en)
         ↓
@@ -342,6 +413,8 @@ LocalizationMiddleware (ترجمهٔ خودکار HTML در حالت en)
 | `dates.py` | `is_english()`، `local_date()`، `local_datetime()`، `local_short_date()` — فارسی: شمسی، انگلیسی: میلادی |
 | `formatting.py` | `local_digits()` و `local_number()` — ارقام فارسی/لاتین |
 | `context_processors.py` | `APP_LANG`، `APP_IS_ENGLISH`، `CURRENT_DATE_DISPLAY`، `CURRENT_TIME_DISPLAY` |
+| `geo.py` | تشخیص کشور از هدر CDN یا IP با جست‌وجوی دودویی روی بازه‌های آفلاین ایران + `GeoLanguageMiddleware` |
+| `data/iran_ip_ranges.txt` | فهرست آفلاین بازه‌های IPv4 و IPv6 ایران (منبع: ipverse/country-ip-blocks، لایسنس CC0-1.0) |
 
 ### چطور یک رشتهٔ جدید را دوزبانه کنم؟
 1. اگر رشته **پویا** است (در ویو/سرویس ساخته می‌شود) → در پایتون `tr("متن")`.
@@ -359,10 +432,36 @@ LocalizationMiddleware (ترجمهٔ خودکار HTML در حالت en)
 ذخیره می‌کند. `base.html` از `LANGUAGE_BIDI` برای `dir` و انتخاب
 `bootstrap.rtl.min.css` یا `bootstrap.min.css` استفاده می‌کند.
 
+### انتخاب خودکار زبان بر اساس کشور IP
+اگر کاربر هنوز زبان را دستی انتخاب نکرده باشد (کوکی `django_language` وجود
+نداشته یا مقدار معتبری نداشته باشد)، `GeoLanguageMiddleware` در
+`apps/localization/geo.py` زبان را به‌صورت خودکار تعیین می‌کند:
+
+- هدرهای کشور از CDN/پروکسی (`CF-IPCountry`، `X-Vercel-IP-Country`،
+  `X-AppEngine-Country`، `X-Country-Code`، `X-Geo-Country`) در اولویت هستند؛
+  کدهای نامشخص مثل `XX` نادیده گرفته می‌شوند.
+- در نبود هدر معتبر، IP کاربر با فهرست **آفلاین** بازه‌های IP ایران در
+  `apps/localization/data/iran_ip_ranges.txt` مقایسه می‌شود (IPv4 و IPv6؛
+  جست‌وجوی دودویی روی بازه‌های ادغام‌شده).
+- IP ایران → فارسی، IP غیرایران → انگلیسی؛ IPهای محلی/خصوصی/loopback/CGNAT و
+  موارد نامشخص → فارسی (`GEO_LANGUAGE_DEFAULT`).
+- استخراج IP با پشتیبانی از `CF-Connecting-IP`، `X-Real-IP`، اولین IP معتبر در
+  `X-Forwarded-For` و سپس `REMOTE_ADDR`؛ آدرس‌های `IPv4-mapped IPv6` و IP:port
+  نیز پشتیبانی می‌شوند.
+- اگر کاربر زبان را از منوی 🌐 انتخاب کند، کوکی `django_language` معتبر است و
+  انتخاب او حفظ می‌شود؛ تشخیص خودکار دیگر روی آن اثر نمی‌گذارد.
+- این قابلیت به‌صورت پیش‌فرض فعال است (`GEO_LANGUAGE_ENABLED=1` در `.env`) و با
+  `GEO_LANGUAGE_ENABLED=0` قابل غیرفعال‌سازی است. هیچ درخواست شبکه‌ای برای تشخیص
+  کشور ارسال نمی‌شود.
+- پکیج/وابستگی جدیدی اضافه نشده و تشخیص با ماژول استاندارد `ipaddress` انجام
+  می‌شود؛ فهرست بازه‌ها یک بار در هر پروسه بارگذاری و کش (`lru_cache`) می‌شود.
+
 ### تست‌های دوزبانه
 `apps/localization/tests/test_i18n.py` موارد زیر را بررسی می‌کند:
 حذف کامل ثبت‌نام، شمسی بودن تاریخ در فارسی، میلادی بودن آن در انگلیسی، ترجمهٔ
-داشبورد، تغییر برگشتی زبان، فرم‌های میلادی در انگلیسی و فرمان `create_admin`.
+داشبورد، تغییر برگشتی زبان، فرم‌های میلادی در انگلیسی، فرمان `create_admin` و
+۱۰ تست تشخیص خودکار زبان (IP ایران/خارجی IPv4 و IPv6، IP خصوصی، اولویت هدر
+کشور، `X-Forwarded-For`، حفظ انتخاب دستی و غیرفعال‌سازی با تنظیمات).
 
 ---
 
@@ -418,11 +517,24 @@ LocalizationMiddleware (ترجمهٔ خودکار HTML در حالت en)
   - `health_score(...)` نمرهٔ ۰–۱۰۰ با وزن‌های: آب ۲۵، خواب ۲۵، ورزش ۲۰،
     استرس ۱۵، دارو ۱۵. اجزای بدون داده از میانگین حذف و وزن‌ها بازمقیاس می‌شوند.
   - `chart_series(user)` سری‌های نمودار (وزن/آب/خواب/ورزش/استرس/وعده‌ها).
+  - `today_meal_plan(user, day)` خلاصهٔ برنامهٔ غذایی امروز برای کارت داشبورد:
+    برنامهٔ فعال (بازه‌ای که امروز را پوشش می‌دهد، جدیدترین در صورت وجود چند
+    برنامه) یا در نبود آن آخرین برنامهٔ ساخته‌شده، به‌همراه وعده‌های امروز
+    (صبحانه/ناهار/شام) و وضعیت `has_active` / `has_plan`.
   - برچسب‌ها و واحدها با `tr()` و اعداد با `local_number()` ساخته می‌شوند.
-- `apps/dashboard/views.py`: `DashboardHomeView`، `ChartDataView`
-  (`/data.json`)، `OfflineView`، `service_worker`.
-- `templates/dashboard/home.html`: کارت‌ها + ۶ نمودار Chart.js. برچسب‌های JS با
-  `{{ "…"|tr|escapejs }}` ترجمه می‌شوند.
+- `apps/dashboard/views.py`: `DashboardHomeView` (شامل `meal_plan` در context)،
+  `ChartDataView` (`/data.json`)، `OfflineView`، `service_worker`.
+- `templates/dashboard/home.html`: کارت‌ها + ۶ نمودار Chart.js + کارت «برنامه
+  غذایی امروز» با سه حالت: وعده‌های امروز از برنامهٔ فعال، نمایش آخرین برنامه
+  با پیام «برنامه‌ای برای امروز ندارید» در صورت نبود برنامهٔ فعال، و حالت خالی
+  با دکمهٔ «ساخت برنامه غذایی». دکمه‌های «مشاهده برنامه» و «همهٔ برنامه‌ها» به
+  صفحهٔ برنامهٔ غذایی لینک می‌دهند. برچسب‌های JS با `{{ "…"|tr|escapejs }}`
+  ترجمه می‌شوند.
+- دکمه‌های سریع داشبورد (ثبت غذا، ثبت ورزش، برنامه غذایی، ثبت آب) همگی از کلاس
+  `btn-brand` استفاده می‌کنند تا ظاهر یکدست با تم داشته باشند.
+- صفحهٔ تأیید حذف (`templates/tracking/object_delete.html`) از کادر `.confirm-box`
+  با متغیرهای CSS تم (`--tile-soft`، `--ink`، `--line`) استفاده می‌کند؛ بنابراین
+  در حالت تیره خوانا است و مشکل کادر روشن `bg-light` رفع شده است.
 
 فرمول دقیق نمره:
 
@@ -493,14 +605,24 @@ python manage.py create_admin --username boss --password 'S3cret!'
 .venv/bin/python manage.py test
 ```
 
-پوشش: محاسبات مدل، جداسازی داده، CRUD و فرم‌ست غذا، سرویس‌های داشبورد و نمره،
-JSON، فیلتر/CSV/HTMX/صفحه‌بندی گزارش، احراز هویت، تبدیل رفت‌وبرگشت تاریخ شمسی،
-دوزبانه بودن و حذف ثبت‌نام، و فرمان `create_admin`.
+پوشش (مجموع **۲۱۵ تست**): محاسبات مدل، جداسازی داده، CRUD و فرم‌ست غذا،
+برنامهٔ غذایی (۲۶ تست: محاسبات مرزهای شمسی هفته/ماه/فصل، عدم تکرار غذا در هفته،
+چرخش و مرز هفته‌ها، هشدارهای کمبود غذا، snapshot پس از حذف غذا، فرم‌ها، ویوها،
+دسترسی مالکانه و صفحهٔ حذف سازگار با تم تیره)، سرویس‌های داشبورد و نمره، کارت
+برنامهٔ غذایی امروز داشبورد (برنامهٔ فعال، آخرین برنامه، جداسازی کاربران)، JSON،
+فیلتر/CSV/HTMX/صفحه‌بندی گزارش، احراز هویت، تبدیل رفت‌وبرگشت تاریخ شمسی،
+دوزبانه بودن و حذف ثبت‌نام، انتخاب خودکار زبان از IP، و فرمان `create_admin`.
 
 اجرای فقط تست‌های دوزبانه:
 
 ```bash
 .venv/bin/python manage.py test apps.localization
+```
+
+اجرای فقط تست‌های برنامهٔ غذایی:
+
+```bash
+.venv/bin/python manage.py test apps.tracking.tests.test_meal_plan
 ```
 
 ---
@@ -515,6 +637,9 @@ JSON، فیلتر/CSV/HTMX/صفحه‌بندی گزارش، احراز هویت�
 | فرم/فیلد جدید ثبت کنم | `apps/tracking/models.py` + `forms.py` + `views.py` + `urls.py` + قالب |
 | گزارش جدید بسازم | `apps/reports/registry.py` (ثبت در `REPORTS`) |
 | هدف/وزن نمرهٔ سلامت را عوض کنم | `apps/dashboard/services.py` (`WEIGHT_*`) |
+| قواعد برنامهٔ غذایی را عوض کنم | `apps/tracking/meal_plan_service.py` (`MIN_FOODS_PER_MEAL`، `MIN_UNIQUE_FOODS`، `MAX_PLAN_DAYS`، الگوریتم تخصیص) |
+| فهرست بازه‌های IP ایران را به‌روز کنم | `apps/localization/data/iran_ip_ranges.txt` (یک CIDR در هر خط؛ IPv4 و IPv6) |
+| انتخاب خودکار زبان را خاموش/روشن کنم | `.env` → `GEO_LANGUAGE_ENABLED=0` یا `1` |
 | پورت/میزبان را عوض کنم | `.env` (`APP_PORT`, `APP_HOST`) |
 | کاربر مدیر بسازم | `python manage.py create_admin` |
 | دادهٔ نمونه بسازم | `python manage.py seed_demo` |
@@ -548,6 +673,8 @@ JSON، فیلتر/CSV/HTMX/صفحه‌بندی گزارش، احراز هویت�
 | استاتیک‌ها لود نمی‌شوند | `collectstatic --noinput` و `restart.sh` |
 | تاریخ شمسی قبول نمی‌شود | قالب `۱۴۰۴/۰۸/۱۹` یا `۱۴۰۴-۰۸-۱۹`؛ ارقام فارسی هم مجاز است |
 | زبان عوض نمی‌شود | کوکی `django_language` را پاک کنید و دوباره انتخاب کنید |
+| زبان خودکار با IP کشور مطابق انتظار نیست | بررسی کنید `GEO_LANGUAGE_ENABLED=1` باشد؛ پشت پروکسی/CDN هدر `CF-IPCountry` یا `X-Forwarded-For`/`X-Real-IP` را درست بفرستید؛ IPهای خصوصی/محلی طبق پیش‌فرض فارسی می‌شوند |
+| برنامهٔ غذایی تکرار دارد | هر وعده حداقل ۷ غذای مجزا و مجموعاً ۲۱ غذای مجزا لازم دارد؛ هشدارهای بالای فرم را بخوانید |
 | `admin` وارد نمی‌شود | `python manage.py create_admin --reset` |
 
 ---
@@ -560,3 +687,25 @@ JSON، فیلتر/CSV/HTMX/صفحه‌بندی گزارش، احراز هویت�
   `CSRF_COOKIE_SECURE=1` و در صورت نیاز HSTS.
 - پیش از انتشار: `.venv/bin/python manage.py check --deploy`.
 - گذرواژهٔ پیش‌فرض `admin+123` را فوراً تغییر دهید.
+
+---
+
+## ۱۸) تغییرات اخیر (Changelog)
+
+- **برنامه غذایی**: افزودن مدل‌های `MealPlanFood`، `MealPlan` و `MealPlanEntry`
+  (مایگریشن `tracking.0002`)، سرویس `apps/tracking/meal_plan_service.py`،
+  ویوها/URLها/فرم‌ها/ادمین/قالب‌ها و تست‌ها؛ برنامهٔ هفتگی، ماه شمسی، فصلی و
+  بازهٔ دلخواه با عدم تکرار غذا در هفته، چرخش تنوع بین هفته‌ها، جلوگیری از تکرار
+  شام آخر هفته قبل در روز اول هفته بعد و هشدارهای کمبود غذا.
+- **کارت داشبورد**: نمایش وعده‌های امروز از برنامهٔ غذایی فعال (یا آخرین برنامه
+  و حالت خالی) با لینک مشاهده/ساخت/همهٔ برنامه‌ها؛ یکدست‌سازی دکمه‌های سریع
+  داشبورد با `btn-brand`.
+- **اصلاح حالت تیره**: کادر تأیید حذف با کلاس `.confirm-box` و متغیرهای تم
+  جایگزین `bg-light` شد.
+- **انتخاب خودکار زبان از IP**: افزودن `GeoLanguageMiddleware`، ماژول
+  `apps/localization/geo.py`، فهرست آفلاین `data/iran_ip_ranges.txt`، تنظیم
+  `GEO_LANGUAGE_ENABLED` و ۱۰ تست جدید؛ حفظ کامل انتخاب دستی زبان از منوی 🌐 و
+  عدم ارسال هیچ درخواست شبکه‌ای.
+- **ترجمه‌ها/مستندات**: افزودن کلیدهای انگلیسی برنامهٔ غذایی و داشبورد به
+  `translations.py` و به‌روزرسانی مستندات فارسی و انگلیسی و README.
+- **تست‌ها**: مجموعاً ۲۱۵ تست موفق (قبلاً ۲۰۵ تست).

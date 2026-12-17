@@ -1,13 +1,15 @@
 """آزمون‌های ویوهای داشبورد: دسترسی، JSON نمودارها، سرویس‌ورکر و آفلاین."""
 
+from datetime import timedelta
 from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
-from apps.tracking.models import WaterLog
+from apps.tracking.models import MealPlan, MealPlanEntry, WaterLog
 
 from apps.dashboard import services
 
@@ -44,6 +46,71 @@ class DashboardViewTests(TestCase):
         r = self.client.get(reverse("dashboard:home"))
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, "نمره سلامت")  # کارت نمره سلامت
+        self.assertContains(r, "برنامه غذایی امروز")
+        self.assertContains(r, "هنوز برنامه غذایی نساخته‌اید")
+        self.assertContains(r, reverse("tracking:meal_plan"))
+
+    def test_dashboard_shows_todays_meals_from_active_plan(self):
+        today = timezone.localdate()
+        plan = MealPlan.objects.create(
+            user=self.user,
+            title="برنامه غذایی هفتگی",
+            period_type=MealPlan.PeriodType.WEEK,
+            start_date=today - timedelta(days=1),
+            end_date=today + timedelta(days=1),
+        )
+        meals = {
+            "breakfast": "کره و مربا",
+            "lunch": "قیمه پلو با مرغ",
+            "dinner": "کوکو سیب‌زمینی",
+        }
+        for meal_type, name in meals.items():
+            MealPlanEntry.objects.create(
+                plan=plan, date=today, meal_type=meal_type, food_name=name
+            )
+        r = self.client.get(reverse("dashboard:home"))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "برنامه غذایی امروز")
+        for name in meals.values():
+            self.assertContains(r, name)
+        self.assertContains(r, reverse("tracking:meal_plan_detail", args=[plan.pk]))
+        self.assertNotContains(r, "برنامه‌ای برای امروز ندارید")
+
+    def test_dashboard_shows_latest_plan_when_not_active_today(self):
+        today = timezone.localdate()
+        plan = MealPlan.objects.create(
+            user=self.user,
+            title="برنامه غذایی ماهانه",
+            period_type=MealPlan.PeriodType.MONTH,
+            start_date=today - timedelta(days=40),
+            end_date=today - timedelta(days=10),
+        )
+        r = self.client.get(reverse("dashboard:home"))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "برنامه غذایی ماهانه")
+        self.assertContains(r, "برنامه‌ای برای امروز ندارید")
+        self.assertContains(r, reverse("tracking:meal_plan_detail", args=[plan.pk]))
+
+    def test_dashboard_meal_plan_is_per_user(self):
+        today = timezone.localdate()
+        plan = MealPlan.objects.create(
+            user=self.other,
+            title="برنامه محرمانه دیگری",
+            period_type=MealPlan.PeriodType.WEEK,
+            start_date=today,
+            end_date=today + timedelta(days=6),
+        )
+        MealPlanEntry.objects.create(
+            plan=plan,
+            date=today,
+            meal_type="breakfast",
+            food_name="غذای محرمانه دیگری",
+        )
+        r = self.client.get(reverse("dashboard:home"))
+        self.assertEqual(r.status_code, 200)
+        self.assertNotContains(r, "غذای محرمانه دیگری")
+        self.assertNotContains(r, "برنامه محرمانه دیگری")
+        self.assertContains(r, "هنوز برنامه غذایی نساخته‌اید")
 
     def test_data_json_structure(self):
         r = self.client.get(reverse("dashboard:data"))

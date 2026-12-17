@@ -2,7 +2,7 @@
 
 from django.urls import path
 
-from . import views
+from . import meal_plan_views, views
 
 app_name = "tracking"
 
@@ -46,4 +46,8 @@ urlpatterns = [
     path("ingredients/new/", views.IngredientCreateView.as_view(), name="ingredient_create"),
     path("ingredients/<int:pk>/edit/", views.IngredientUpdateView.as_view(), name="ingredient_update"),
     path("ingredients/<int:pk>/delete/", views.IngredientDeleteView.as_view(), name="ingredient_delete"),
+
+    path("meal-plan/", meal_plan_views.MealPlanHomeView.as_view(), name="meal_plan"),
+    path("meal-plan/<int:pk>/", meal_plan_views.MealPlanDetailView.as_view(), name="meal_plan_detail"),
+    path("meal-plan/<int:pk>/delete/", meal_plan_views.MealPlanDeleteView.as_view(), name="meal_plan_delete"),
 ]

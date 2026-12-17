@@ -20,7 +20,8 @@ from django.utils import timezone
 from apps.localization.dates import local_short_date
 from apps.localization.formatting import local_digits, local_number
 from apps.localization.translations import tr
-from apps.tracking.models import FoodIngredient
+from apps.tracking.meal_plan_service import format_date_numeric, format_range, weekday_name
+from apps.tracking.models import FoodIngredient, MealPlanFood
 
 # --------------------------- تنظیمات فرمول نمره ---------------------------
 # مجموع وزن اجزا = ۱۰۰
@@ -308,6 +309,57 @@ def stress_series(user, days: int = 7) -> dict[str, list]:
         labels.append(local_short_date(day))
         values.append(levels.get(day, None))
     return {"labels": labels, "levels": values}
+
+
+MEAL_PLAN_ICONS = {
+    MealPlanFood.MealType.BREAKFAST: "🥞",
+    MealPlanFood.MealType.LUNCH: "🍲",
+    MealPlanFood.MealType.DINNER: "🍽️",
+}
+
+
+def today_meal_plan(user, day: date | None = None) -> dict[str, Any]:
+    """خلاصهٔ برنامهٔ غذایی برای کارت داشبورد: وعده‌های امروز از برنامهٔ فعال."""
+    day = day or timezone.localdate()
+    active_plan = (
+        user.meal_plans.filter(start_date__lte=day, end_date__gte=day)
+        .order_by("-created_at")
+        .first()
+    )
+    latest_plan = active_plan or user.meal_plans.first()
+
+    meal_labels = {
+        MealPlanFood.MealType.BREAKFAST: "صبحانه",
+        MealPlanFood.MealType.LUNCH: "ناهار",
+        MealPlanFood.MealType.DINNER: "شام",
+    }
+    entries: dict[str, str] = {}
+    if active_plan is not None:
+        entries = {
+            entry.meal_type: entry.display_name
+            for entry in active_plan.entries.filter(date=day).select_related("food")
+        }
+    meals = [
+        {
+            "key": meal_type,
+            "icon": MEAL_PLAN_ICONS[meal_type],
+            "label": tr(meal_labels[meal_type]),
+            "name": entries.get(meal_type, "—"),
+        }
+        for meal_type in MEAL_PLAN_ICONS
+    ]
+    return {
+        "has_plan": latest_plan is not None,
+        "has_active": active_plan is not None,
+        "plan": latest_plan,
+        "plan_count": user.meal_plans.count() if latest_plan else 0,
+        "title": tr(latest_plan.title) if latest_plan else "",
+        "period": tr(latest_plan.get_period_type_display()) if latest_plan else "",
+        "range": format_range(latest_plan.start_date, latest_plan.end_date) if latest_plan else "",
+        "day_weekday": weekday_name(day),
+        "day_date": format_date_numeric(day),
+        "meals": meals,
+    }
 
 
 def meals_series(user, day: date | None = None) -> dict[str, list]:

@@ -466,6 +466,124 @@ class SupplementLog(TimeStampedModel):
         return timezone.localdate(reference)
 
 
+class MealPlanFood(TimeStampedModel):
+    """
+    غذای دلخواه کاربر برای استفاده در برنامهٔ غذایی، به تفکیک وعده.
+
+    کاربر برای هر وعده (صبحانه/ناهار/شام) فهرستی از غذاها ثبت می‌کند و
+    سرویس برنامه‌ریزی از همین فهرست‌ها جدول هفتگی/ماهانه/فصلی می‌سازد.
+    """
+
+    class MealType(models.TextChoices):
+        BREAKFAST = "breakfast", "صبحانه"
+        LUNCH = "lunch", "ناهار"
+        DINNER = "dinner", "شام"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="meal_plan_foods",
+        verbose_name="کاربر",
+    )
+    meal_type = models.CharField("وعده", max_length=20, choices=MealType.choices)
+    name = models.CharField("نام غذا", max_length=120)
+
+    class Meta:
+        verbose_name = "غذای برنامه غذایی"
+        verbose_name_plural = "غذاهای برنامه غذایی"
+        ordering = ["meal_type", "name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "meal_type", "name"],
+                name="unique_meal_plan_food_per_user_meal",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.name} ({tr(self.get_meal_type_display())})"
+
+
+class MealPlan(TimeStampedModel):
+    """یک برنامهٔ غذایی برای بازه‌ای از روزها (هفته، ماه شمسی، فصل یا بازه دلخواه)."""
+
+    class PeriodType(models.TextChoices):
+        WEEK = "week", "هفتگی"
+        MONTH = "month", "ماهانه"
+        SEASON = "season", "فصلی"
+        CUSTOM = "custom", "بازه دلخواه"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="meal_plans",
+        verbose_name="کاربر",
+    )
+    title = models.CharField("عنوان", max_length=120)
+    period_type = models.CharField(
+        "نوع برنامه", max_length=10, choices=PeriodType.choices, default=PeriodType.WEEK,
+    )
+    start_date = models.DateField("تاریخ شروع")
+    end_date = models.DateField("تاریخ پایان")
+
+    class Meta:
+        verbose_name = "برنامه غذایی"
+        verbose_name_plural = "برنامه‌های غذایی"
+        ordering = ["-start_date", "-created_at"]
+        indexes = [models.Index(fields=["user", "start_date"])]
+
+    def __str__(self) -> str:
+        return f"{tr(self.title)} — {tr(self.get_period_type_display())}"
+
+    @property
+    def day_count(self) -> int:
+        """تعداد روزهای برنامه (با احتساب روز شروع و پایان)."""
+        return (self.end_date - self.start_date).days + 1
+
+
+class MealPlanEntry(TimeStampedModel):
+    """یک وعده در یک روز مشخص از برنامهٔ غذایی (نام غذا به‌صورت snapshot هم نگه داشته می‌شود)."""
+
+    plan = models.ForeignKey(
+        MealPlan,
+        on_delete=models.CASCADE,
+        related_name="entries",
+        verbose_name="برنامه غذایی",
+    )
+    date = models.DateField("تاریخ")
+    meal_type = models.CharField("وعده", max_length=20, choices=MealPlanFood.MealType.choices)
+    food = models.ForeignKey(
+        MealPlanFood,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="entries",
+        verbose_name="غذا",
+    )
+    food_name = models.CharField("نام غذا", max_length=120)
+
+    class Meta:
+        verbose_name = "وعده برنامه غذایی"
+        verbose_name_plural = "وعده‌های برنامه غذایی"
+        ordering = ["date", "meal_type"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["plan", "date", "meal_type"],
+                name="unique_meal_plan_entry_per_plan_day_meal",
+            ),
+        ]
+        indexes = [models.Index(fields=["plan", "date"])]
+
+    def __str__(self) -> str:
+        return f"{self.food_name} ({tr(self.get_meal_type_display())})"
+
+    @property
+    def display_name(self) -> str:
+        """نام به‌روز غذا اگر هنوز در فهرست باشد؛ در غیر این صورت نام ذخیره‌شده."""
+        if self.food_id and self.food:
+            return self.food.name
+        return self.food_name
+
+
 class StressLog(TimeStampedModel):
     """ثبت میزان استرس روزانه از ۱ تا ۱۰."""
 

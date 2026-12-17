@@ -154,6 +154,14 @@ EN: dict[str, str] = {
     "پیشرفت کالری": "Calorie progress",
     "پیشرفت ورزش": "Exercise progress",
     "خواب ۸ ساعته": "8-hour sleep",
+    "🍽️ برنامه غذایی امروز": "🍽️ Today's meal plan",
+    "مشاهده برنامه": "View plan",
+    "همهٔ برنامه‌ها": "All plans",
+    "برنامه‌ای برای امروز ندارید": "No plan covers today",
+    "هنوز برنامه غذایی نساخته‌اید. لیست غذاها را وارد کنید تا برنامهٔ هفتگی شما ساخته شود.": (
+        "No meal plan yet. Enter your food lists to build your weekly plan."
+    ),
+    "ساخت برنامه غذایی": "Build meal plan",
     # ------------------------------------------------------------------ ثبت‌ها
     "🔥": "🔥",
     "ذخیره": "Save",
@@ -400,6 +408,88 @@ EN: dict[str, str] = {
     "از": "of",
     "سطح": "Level",
     "سطح (۱-۱۰)": "Level (1–10)",
+    # ------------------------------------------------------------------ برنامه غذایی
+    "🍽️ برنامه غذایی": "🍽️ Meal plan",
+    "برنامه غذایی": "Meal plan",
+    "وعده‌های هر روز هفته را بدون تکرار غذا در طول هفته برنامه‌ریزی کنید.": (
+        "Plan every day's meals for the week without repeating any dish within a week."
+    ),
+    "وعده‌های هر روز هفته را طوری بچینید که هیچ غذایی در هیچ وعده‌ای در طول هفته تکرار نشود.": (
+        "Arrange each day's meals so that no food repeats in any meal during the week."
+    ),
+    "غذاهای موردعلاقه خود را به تفکیک صبحانه، ناهار و شام وارد کنید؛ هر غذا در یک خط. اگر یک غذا را در چند وعده بنویسید، در هر هفته فقط یک بار پیشنهاد می‌شود.": (
+        "Enter your favorite foods for breakfast, lunch and dinner; one food per line. "
+        "If a food appears in several meals, it is suggested only once a week."
+    ),
+    "🥞 صبحانه": "🥞 Breakfast",
+    "🍲 ناهار": "🍲 Lunch",
+    "🍽️ شام": "🍽️ Dinner",
+    "📝 لیست غذاها": "📝 Food lists",
+    "غذاهای موردعلاقه خود را به تفکیک صبحانه، ناهار و شام وارد کنید؛ هر غذا در یک خط.": (
+        "Enter your favorite foods for breakfast, lunch and dinner; one food per line."
+    ),
+    "هر غذا را در یک خط بنویسید. با ذخیره، لیست این وعده جایگزین می‌شود.": (
+        "Write one food per line. Saving replaces this meal's list."
+    ),
+    "💾 ذخیره لیست غذاها": "💾 Save food lists",
+    "🗓️ ساخت برنامه": "🗓️ Build plan",
+    "بازهٔ هفته، کل ماه شمسی یا کل فصل را انتخاب کنید؛ برنامه برای همهٔ روزهای آن بازه ساخته می‌شود.": (
+        "Choose a week, a whole Jalali month or a whole season; the plan is built for every day of that range."
+    ),
+    "نوع برنامه": "Plan type",
+    "تاریخ مرجع (شروع برنامه)": "Reference date (plan start)",
+    "برای هفته/ماه/فصل، بازهٔ شامل این تاریخ ساخته می‌شود.": (
+        "For week/month/season, the range containing this date is used."
+    ),
+    "تاریخ پایان (فقط برای بازه دلخواه)": "End date (custom range only)",
+    "اگر «بازه دلخواه» را انتخاب کرده‌اید، پایان بازه را اینجا وارد کنید.": (
+        "If you chose “custom range”, enter its end date here."
+    ),
+    "هفتگی": "Weekly",
+    "ماهانه": "Monthly",
+    "فصلی": "Seasonal",
+    "بازه دلخواه": "Custom range",
+    "🍽️ ساخت برنامه غذایی": "🍽️ Build meal plan",
+    "📋 برنامه‌های ساخته‌شده": "📋 Saved plans",
+    "روز": "days",
+    "مشاهده": "View",
+    "هنوز برنامه‌ای نساخته‌اید. ابتدا لیست غذاها را ذخیره کنید و سپس از دکمهٔ «ساخت برنامه غذایی» استفاده کنید.": (
+        "No plans yet. First save your food lists, then use “Build meal plan”."
+    ),
+    "برنامه غذایی هفتگی": "Weekly meal plan",
+    "برنامه غذایی ماهانه": "Monthly meal plan",
+    "برنامه غذایی فصلی": "Seasonal meal plan",
+    "🖨️ چاپ": "🖨️ Print",
+    "🗑️ حذف برنامه": "🗑️ Delete plan",
+    "هفته": "Week",
+    "تاریخ": "Date",
+    "حذف برنامه غذایی": "Delete meal plan",
+    "لیست غذاها با موفقیت ذخیره شد. 🍽️": "Food lists saved successfully. 🍽️",
+    "برنامه غذایی با موفقیت ساخته شد. 🍽️": "Meal plan created successfully. 🍽️",
+    "برنامه غذایی حذف شد.": "Meal plan deleted.",
+    "برای بازهٔ دلخواه، تاریخ پایان را وارد کنید.": (
+        "Enter an end date for the custom range."
+    ),
+    "تاریخ پایان نباید قبل از تاریخ شروع باشد.": (
+        "The end date cannot be before the start date."
+    ),
+    "نوع برنامهٔ انتخابی نامعتبر است.": "The selected plan type is invalid.",
+    "بازهٔ انتخابی بیش از یک سال است؛ لطفاً بازهٔ کوتاه‌تری انتخاب کنید.": (
+        "The selected range is longer than one year; please choose a shorter range."
+    ),
+    "برای بازهٔ دلخواه، تاریخ پایان الزامی است.": "An end date is required for a custom range.",
+    "نام هر غذا نباید بیشتر از ۱۲۰ نویسه باشد.": (
+        "Each food name must not exceed 120 characters."
+    ),
+    "برای وعدهٔ «صبحانه» هیچ غذایی ثبت نکرده‌اید. ابتدا لیست غذاها را کامل کنید.": (
+        "No foods are saved for Breakfast. Complete the food list first."
+    ),
+    "برای وعدهٔ «ناهار» هیچ غذایی ثبت نکرده‌اید. ابتدا لیست غذاها را کامل کنید.": (
+        "No foods are saved for Lunch. Complete the food list first."
+    ),
+    "برای وعدهٔ «شام» هیچ غذایی ثبت نکرده‌اید. ابتدا لیست غذاها را کامل کنید.": (
+        "No foods are saved for Dinner. Complete the food list first."
+    ),
     # ------------------------------------------------------------------ آفلاین
     "آفلاین | Health Companion": "Offline | Health Companion",
     "در حالت آفلاین هستید": "You are offline",

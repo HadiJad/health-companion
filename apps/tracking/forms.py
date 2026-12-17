@@ -9,13 +9,15 @@ from django import forms
 from django.forms import inlineformset_factory
 from django.utils import timezone
 
-from apps.jalali_form_fields import JalaliDateTimeField
+from apps.jalali_form_fields import JalaliDateField, JalaliDateTimeField
 
 from .models import (
     ExerciseLog,
     FoodIngredient,
     FoodLog,
     Ingredient,
+    MealPlan,
+    MealPlanFood,
     SleepLog,
     StressLog,
     SupplementLog,
@@ -192,6 +194,120 @@ class SupplementEntryForm(forms.ModelForm):
             "unit": forms.Select(attrs=SELECT_ATTRS),
             "status": forms.Select(attrs=SELECT_ATTRS),
         }
+
+
+# ------------------------------ برنامه غذایی ------------------------------
+class MealPlanFoodsForm(forms.Form):
+    """دریافت فهرست غذاها به تفکیک صبحانه، ناهار و شام (هر غذا در یک خط)."""
+
+    breakfast = forms.CharField(
+        label="🥞 صبحانه",
+        required=False,
+        widget=forms.Textarea(attrs={
+            "class": "form-control", "rows": 7,
+            "placeholder": "مثلاً کره و مربا\nاملت\nنان و پنیر",
+        }),
+        help_text="هر غذا را در یک خط بنویسید. با ذخیره، لیست این وعده جایگزین می‌شود.",
+    )
+    lunch = forms.CharField(
+        label="🍲 ناهار",
+        required=False,
+        widget=forms.Textarea(attrs={
+            "class": "form-control", "rows": 7,
+            "placeholder": "مثلاً قیمه پلو با مرغ\nقورمه‌سبزی\nزرشک پلو",
+        }),
+        help_text="هر غذا را در یک خط بنویسید. با ذخیره، لیست این وعده جایگزین می‌شود.",
+    )
+    dinner = forms.CharField(
+        label="🍽️ شام",
+        required=False,
+        widget=forms.Textarea(attrs={
+            "class": "form-control", "rows": 7,
+            "placeholder": "مثلاً کوکو سیب‌زمینی\nکتلت\nسوپ",
+        }),
+        help_text="هر غذا را در یک خط بنویسید. با ذخیره، لیست این وعده جایگزین می‌شود.",
+    )
+
+    MEAL_FIELDS = ("breakfast", "lunch", "dinner")
+
+    def clean(self):
+        cleaned = super().clean()
+        for field_name in self.MEAL_FIELDS:
+            for line in (cleaned.get(field_name) or "").splitlines():
+                name = line.strip()
+                if len(name) > 120:
+                    self.add_error(
+                        field_name,
+                        "نام هر غذا نباید بیشتر از ۱۲۰ نویسه باشد.",
+                    )
+                    break
+        return cleaned
+
+    @staticmethod
+    def parse_names(text: str) -> list[str]:
+        """خطوط را پاک‌سازی و تکراری‌های داخل همان فهرست را حذف می‌کند."""
+        names: list[str] = []
+        seen: set[str] = set()
+        for line in (text or "").splitlines():
+            name = line.strip()
+            if not name or name in seen:
+                continue
+            seen.add(name)
+            names.append(name)
+        return names
+
+    def save(self, user) -> None:
+        """لیست‌های ذخیره‌شدهٔ هر وعده را با متن فرم همگام می‌کند."""
+        for field_name in self.MEAL_FIELDS:
+            names = self.parse_names(self.cleaned_data.get(field_name, ""))
+            wanted = set(names)
+            existing = {
+                food.name: food
+                for food in user.meal_plan_foods.filter(meal_type=field_name)
+            }
+            stale_ids = [food.pk for name, food in existing.items() if name not in wanted]
+            if stale_ids:
+                MealPlanFood.objects.filter(pk__in=stale_ids).delete()
+            MealPlanFood.objects.bulk_create(
+                [
+                    MealPlanFood(user=user, meal_type=field_name, name=name)
+                    for name in names
+                    if name not in existing
+                ]
+            )
+
+
+class MealPlanGenerateForm(forms.Form):
+    """انتخاب دوره و تاریخ مرجع برای ساخت برنامهٔ غذایی."""
+
+    period_type = forms.ChoiceField(
+        label="نوع برنامه",
+        choices=MealPlan.PeriodType.choices,
+        initial=MealPlan.PeriodType.WEEK,
+        widget=forms.Select(attrs=SELECT_ATTRS),
+    )
+    anchor_date = JalaliDateField(
+        label="تاریخ مرجع (شروع برنامه)",
+        initial=timezone.localdate,
+        help_text="برای هفته/ماه/فصل، بازهٔ شامل این تاریخ ساخته می‌شود.",
+    )
+    end_date = JalaliDateField(
+        label="تاریخ پایان (فقط برای بازه دلخواه)",
+        required=False,
+        help_text="اگر «بازه دلخواه» را انتخاب کرده‌اید، پایان بازه را اینجا وارد کنید.",
+    )
+
+    def clean(self):
+        cleaned = super().clean()
+        period = cleaned.get("period_type")
+        start = cleaned.get("anchor_date")
+        end = cleaned.get("end_date")
+        if period == MealPlan.PeriodType.CUSTOM:
+            if not end:
+                self.add_error("end_date", "برای بازهٔ دلخواه، تاریخ پایان الزامی است.")
+            elif start and end < start:
+                self.add_error("end_date", "تاریخ پایان نباید قبل از تاریخ شروع باشد.")
+        return cleaned
 
 
 # ------------------------------ استرس ------------------------------

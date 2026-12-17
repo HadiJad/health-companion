@@ -145,10 +145,38 @@ body {
 .badge-med { background: var(--badge-med-bg); color: var(--badge-med-fg); }
 .badge-stress { background: var(--badge-stress-bg); color: var(--badge-stress-fg); }
 
+/* ---------- برنامه غذایی ---------- */
+.meal-plan-table th { white-space: nowrap; }
+.meal-plan-table .day-cell { font-weight: 700; white-space: nowrap; }
+.meal-plan-table .date-cell { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* کادر خلاصه در صفحه‌های حذف (سازگار با تم روشن/تیره) */
+.confirm-box {
+    background: var(--tile-soft);
+    color: var(--ink);
+    border: 1px solid var(--line) !important;
+    border-radius: 12px;
+}
+
+/* کارت برنامه غذایی در داشبورد */
+.dash-meal {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    height: 100%;
+    padding: .65rem .75rem;
+    background: var(--tile-soft);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+.dash-meal .tile-icon { flex: 0 0 auto; width: 36px; height: 36px; font-size: 1.05rem; }
+
 /* حالت چاپ فایل گزارش */
 @media print {
     .app-header, .app-footer, .no-print { display: none !important; }
     body { background: #fff; }
+    .meal-plan-week { break-inside: avoid; page-break-inside: avoid; }
+    .meal-plan-week .card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
 }
 
 /* استایل انتخاب‌گر تاریخ/ساعت به فایل datetime-picker.css منتقل شده است. */

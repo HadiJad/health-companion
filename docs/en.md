@@ -17,6 +17,11 @@ score", and filterable reports with CSV export.
 Highlights:
 
 - **Bilingual**: Persian (RTL, Jalali calendar) and English (LTR, Gregorian calendar).
+- **Automatic language from IP country**: Iranian IP → Persian, non-Iranian IP →
+  English (fully offline, while preserving a manual 🌐 choice).
+- **Smart meal planner**: save favorite foods per breakfast/lunch/dinner and build
+  weekly, Jalali-monthly, seasonal or custom-range plans with no repeated dish
+  within a week and rotation between weeks.
 - **Date/time picker** combining a month calendar with an analogue clock dial
   (HandyControl style), matching light/dark themes and using Persian digits in
   Persian mode.
@@ -199,7 +204,11 @@ git pull                      # or copy the new files over
   run `./restart.sh` again.
 - If Python dependencies changed:
   `pip install --no-index --find-links=wheels -r requirements.txt`.
-- If models changed: `.venv/bin/python manage.py migrate`.
+- If models changed: `.venv/bin/python manage.py migrate` (this applies migration
+  `0002_mealplan_mealplanfood_mealplanentry_and_more` for meal plans).
+- To use automatic language selection, keep `GEO_LANGUAGE_ENABLED=1` in `.env`
+  (or set it to `0` to disable) and run `./restart.sh`. This feature needs no
+  package or online service.
 - With systemd: `sudo systemctl restart health-companion.service` (the unit
   runs `migrate` and `collectstatic` on every start).
 - The PWA cache is refreshed through `CACHE_VERSION` in `static/sw.js`;
@@ -220,10 +229,10 @@ health/
 │   ├── wsgi.py / asgi.py
 ├── apps/
 │   ├── accounts/     # login/logout, password, profile, admin creation
-│   ├── tracking/     # 10 data models + CRUD + forms + seed_demo
-│   ├── dashboard/    # summary/score services, JSON, sw.js
+│   ├── tracking/     # 13 data models + CRUD + forms + meal planner + seed_demo
+│   ├── dashboard/    # summary/score services, today's meal-plan card, JSON, sw.js
 │   ├── reports/      # filters, report columns, CSV/HTML/HTMX
-│   ├── localization/ # bilingual layer (translations, dates, digits, middleware)
+│   ├── localization/ # bilingual layer (translations, dates, digits, middleware, geo.py + Iran IP data)
 │   ├── jalali_utils.py       # Jalali convert/parse/format
 │   ├── jalali_form_fields.py # date form fields
 │   └── jalali_admin.py       # Jalali date widget for admin
@@ -234,6 +243,12 @@ health/
 └── deployment/       # systemd installer + access-info helper
 ```
 
+New meal-plan paths: `apps/tracking/meal_plan_service.py` (generation logic),
+`apps/tracking/meal_plan_views.py` (views), templates
+`templates/tracking/meal_plan_home.html` and `meal_plan_detail.html`, and migration
+`apps/tracking/migrations/0002_mealplan_mealplanfood_mealplanentry_and_more.py`.
+The offline geo data lives in `apps/localization/data/iran_ip_ranges.txt`.
+
 ---
 
 ## 5) Settings (`config/settings/`)
@@ -241,13 +256,19 @@ health/
 ### `base.py`
 - `BASE_DIR`, `.env` loading via `django-environ`.
 - `INSTALLED_APPS`: Django apps + `django_filters` + the four project apps.
-- `MIDDLEWARE`: order matters — `LocaleMiddleware`, then
-  `apps.localization.middleware.LocalizationMiddleware`.
+- `MIDDLEWARE`: order matters — `SessionMiddleware`, then
+  `apps.localization.geo.GeoLanguageMiddleware` (automatic language from IP country
+  when no manual choice exists), then `LocaleMiddleware`, then
+  `apps.localization.middleware.LocalizationMiddleware` (automatic HTML translation
+  in English). `GeoLanguageMiddleware` must run **before** `LocaleMiddleware`, and
+  `LocalizationMiddleware` must run **after** `LocaleMiddleware`.
 - `TEMPLATES`: includes `django.template.context_processors.i18n` and
   `apps.localization.context_processors.app_globals` (today's date/clock).
 - Database: from `DATABASE_URL` (SQLite by default; PostgreSQL with the same variable).
 - i18n: `LANGUAGE_CODE="fa"`, `LANGUAGES=[fa,en]`, `TIME_ZONE="Asia/Tehran"`,
-  `USE_I18N=True`, `USE_TZ=True`, `LOCALE_PATHS`.
+  `USE_I18N=True`, `USE_TZ=True`, `LOCALE_PATHS`; geo-language settings:
+  `GEO_LANGUAGE_ENABLED` (from `.env`), `GEO_LANGUAGE_IRAN="fa"`,
+  `GEO_LANGUAGE_OTHER="en"` and `GEO_LANGUAGE_DEFAULT="fa"`.
 - Static/media, security (`X_FRAME_OPTIONS`, cookies, HSTS), and auth/`LOGIN_*`.
 
 ### `dev.py`
@@ -264,6 +285,7 @@ health/
 | `DJANGO_DEBUG` | 0 in prod | debug mode |
 | `DJANGO_ALLOWED_HOSTS` | `*` | allowed domains/IPs (comma separated); `*` for LAN/VPS without 400 |
 | `DATABASE_URL` | sqlite | `sqlite:///db.sqlite3` or `postgres://…` |
+| `GEO_LANGUAGE_ENABLED` | `1` in `.env.example` / `True` in code | enable/disable automatic language from IP country (`0` = off) |
 | `APP_HOST` / `APP_PORT` | 0.0.0.0 / 8001 | gunicorn bind address |
 | `GUNICORN_WORKERS` | 3 | worker count |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | admin / admin+123 | install only |
@@ -286,6 +308,9 @@ All models inherit `TimeStampedModel` (`created_at`, `updated_at`).
 | `ExerciseLog` | `exercise_type`, `start_time`, `end_time`, `intensity`, `location` | `duration_minutes`, `calories_burned` |
 | `SleepLog` | `bedtime`, `wake_time`, `quality` (1–5) | `sleep_duration_hours` |
 | `SupplementLog` | `kind`, `name`, `dosage`, `unit`, `scheduled_time`, `status`, `taken_at` | `is_taken`, `day` |
+| `MealPlanFood` | `user`, `meal_type` (breakfast/lunch/dinner), `name` | favorite food per meal; unique on `(user, meal_type, name)` |
+| `MealPlan` | `user`, `title`, `period_type` (weekly/monthly/seasonal/custom), `start_date`, `end_date` | computed `day_count`; index on `(user, start_date)` |
+| `MealPlanEntry` | `plan`, `date`, `meal_type`, `food` (`SET_NULL`), `food_name` (snapshot) | unique on `(plan, date, meal_type)`; `display_name` uses current or snapshot name |
 | `StressLog` | `level` (1–10), `note`, `logged_at` | — |
 
 **Important rule**: computed values (age, BMI, calories, durations) are never
@@ -294,7 +319,48 @@ and converted to Jalali only for display.
 
 ### Per-user data isolation
 Every view scopes its queryset to `request.user`; accessing another user's
-record returns `404` (covered by tests in `apps/tracking/tests/`).
+record returns `404` (covered by tests in `apps/tracking/tests/`). The same rule
+applies to meal-plan foods, plans, detail views and deletion.
+
+### Meal planner (service and algorithm)
+The generation logic lives in `apps/tracking/meal_plan_service.py`:
+
+- The user first saves favorite foods per meal in `MealPlanFood`; the
+  `MealPlanFoodsForm` accepts one food per line, drops blank/duplicate lines within
+  the same meal, limits names to 120 characters, and replaces each meal's list on
+  save without touching other users.
+- Period types in `MealPlanGenerateForm`: `week` (Saturday–Friday Iranian week),
+  `month` (the whole Jalali month containing the reference date), `season` (the
+  whole Jalali season) and `custom` (requires an end date, maximum 366 days).
+  Jalali boundaries are computed with `jdatetime` and `apps.jalali_utils`; dates
+  are stored as Gregorian.
+- Every meal must have at least one food; otherwise `MealPlanError` is raised
+  with a Persian message and no plan is created.
+- Avoiding repeats across a week (21 weekly slots = 7 days × 3 meals) requires at
+  least 7 distinct foods per meal and 21 distinct foods in total. With fewer foods
+  or heavily overlapping meal lists the plan is still created, but the service
+  returns `warnings` that the UI displays as warning messages.
+- Food names are assigned to the weekly slots with bipartite matching (Kuhn's
+  algorithm) so each food name appears only once per week, even across meals;
+  unmatched slots fall back to the least-used option from that meal.
+- Lists rotate between weeks with `_rotate` for variety, and the previous week's
+  last dinner is prevented from repeating in the next week's first day (by
+  swapping within the same meal of that week or using an unused food).
+- Plan creation runs inside one `transaction.atomic()` and entries are saved with
+  `bulk_create`. Each `MealPlanEntry` stores the food name as a `food_name`
+  snapshot in addition to the FK; if the food is later deleted, `food` becomes
+  `NULL` and the snapshot remains; if the food is renamed, `display_name` shows the
+  new name.
+- Helpers: `period_range`, `week_start`, `jalali_month_range`,
+  `jalali_season_range`, `matching_is_complete`, `plan_weeks`, `weeks_display`,
+  `format_date_numeric`, `format_range` and `weekday_name` (dates/weekdays follow
+  the active language: Jalali with Persian digits in Persian, Gregorian in English).
+- Views in `apps/tracking/meal_plan_views.py`: `MealPlanHomeView` (forms + the
+  user's plan list), `MealPlanDetailView` (weekly/day table with today highlight
+  and print button) and `MealPlanDeleteView` (owner only). All require login and
+  return 404 for another user's records.
+- Admin: `MealPlanFoodAdmin`, `MealPlanAdmin` and `MealPlanEntryAdmin` are
+  registered with localized/Jalali date display.
 
 ---
 
@@ -316,6 +382,9 @@ record returns `404` (covered by tests in `apps/tracking/tests/`).
 | `/track/<domain>/<pk>/delete/` | `tracking:<domain>_delete` | delete |
 | `/reports/` | `reports:index` | report index |
 | `/reports/<slug>/` | `reports:report` | one report (HTML/HTMX/CSV) |
+| `/track/meal-plan/` | `tracking:meal_plan` | meal-plan home: food lists, build plan, saved plans |
+| `/track/meal-plan/<pk>/` | `tracking:meal_plan_detail` | meal-plan table (owner only) |
+| `/track/meal-plan/<pk>/delete/` | `tracking:meal_plan_delete` | delete a meal plan (owner only) |
 | `/i18n/setlang/` | `set_language` | Django language switch |
 | `/admin/` | — | Django admin |
 
@@ -332,7 +401,9 @@ the whole interface to English without rewriting every template, the project
 combines:
 
 ```
-LocaleMiddleware (language selection)
+GeoLanguageMiddleware (language from IP country when no manual cookie)
+        ↓
+LocaleMiddleware (language from session/django_language cookie)
         ↓
 LocalizationMiddleware (automatic HTML translation when language is en)
         ↓
@@ -348,6 +419,8 @@ templates + tr() in Python + |tr template filter
 | `dates.py` | `is_english()`, `local_date()`, `local_datetime()`, `local_short_date()` — Persian: Jalali, English: Gregorian |
 | `formatting.py` | `local_digits()` and `local_number()` — Persian/Latin digits |
 | `context_processors.py` | `APP_LANG`, `APP_IS_ENGLISH`, `CURRENT_DATE_DISPLAY`, `CURRENT_TIME_DISPLAY` |
+| `geo.py` | country header / IP lookup via binary search over offline Iranian ranges + `GeoLanguageMiddleware` |
+| `data/iran_ip_ranges.txt` | offline Iranian IPv4 and IPv6 ranges (source: ipverse/country-ip-blocks, CC0-1.0) |
 
 ### How to make a new string bilingual
 1. **Dynamic** string (built in views/services) → `tr("text")` in Python.
@@ -365,10 +438,37 @@ POST to `/i18n/setlang/`; Django stores the choice in the `django_language`
 session/cookie. `base.html` uses `LANGUAGE_BIDI` for `dir` and picks
 `bootstrap.rtl.min.css` or `bootstrap.min.css`.
 
+### Automatic language selection by IP country
+When the user has not chosen a language manually (no valid `django_language`
+cookie), `GeoLanguageMiddleware` in `apps/localization/geo.py` selects the
+language:
+
+- CDN/proxy country headers (`CF-IPCountry`, `X-Vercel-IP-Country`,
+  `X-AppEngine-Country`, `X-Country-Code`, `X-Geo-Country`) take priority;
+  unknown codes such as `XX` are ignored.
+- Otherwise the client IP is matched against an **offline** list of Iranian IPv4
+  and IPv6 ranges in `apps/localization/data/iran_ip_ranges.txt` using binary
+  search over merged intervals.
+- Iranian IP → Persian, non-Iranian IP → English; private/local/loopback/CGNAT
+  and unknown IPs → Persian (`GEO_LANGUAGE_DEFAULT`).
+- Client IP extraction supports `CF-Connecting-IP`, `X-Real-IP`, the first valid
+  IP in `X-Forwarded-For`, and `REMOTE_ADDR`; `IPv4-mapped IPv6` and `IP:port`
+  forms are handled too.
+- A manual language choice from the 🌐 menu sets a valid `django_language` cookie,
+  so it is preserved and automatic detection no longer overrides it.
+- Enabled by default (`GEO_LANGUAGE_ENABLED=1` in `.env`); set
+  `GEO_LANGUAGE_ENABLED=0` to disable it. No network request is made for geo
+  detection.
+- No new dependency is added: detection uses the standard `ipaddress` module, and
+  the range list is loaded once per process and cached with `lru_cache`.
+
 ### Bilingual tests
 `apps/localization/tests/test_i18n.py` verifies: complete removal of sign-up,
 Jalali dates in Persian, Gregorian dates in English, dashboard translation,
-switching back, Gregorian form inputs in English, and the `create_admin` command.
+switching back, Gregorian form inputs in English, the `create_admin` command, and
+10 automatic-language tests (Iranian/foreign IPv4 and IPv6, private IP, country
+header priority, `X-Forwarded-For`, preserving manual choice and disabling via
+settings).
 
 ---
 
@@ -427,11 +527,23 @@ The initial value (without JS) comes from `context_processors.app_globals`.
     exercise 20, stress 15, medication 15. Components without data are dropped
     and remaining weights are rescaled.
   - `chart_series(user)` — chart series (weight/water/sleep/exercise/stress/meals).
+  - `today_meal_plan(user, day)` — today's meal summary for the dashboard card:
+    the active plan (range covering today, newest if several) or, if none, the
+    latest saved plan, plus today's breakfast/lunch/dinner and `has_active` /
+    `has_plan` flags.
   - Labels/units use `tr()` and numbers use `local_number()`.
-- `apps/dashboard/views.py`: `DashboardHomeView`, `ChartDataView`
-  (`/data.json`), `OfflineView`, `service_worker`.
-- `templates/dashboard/home.html`: cards + 6 Chart.js charts. JS labels are
-  translated with `{{ "…"|tr|escapejs }}`.
+- `apps/dashboard/views.py`: `DashboardHomeView` (adds `meal_plan` to context),
+  `ChartDataView` (`/data.json`), `OfflineView`, `service_worker`.
+- `templates/dashboard/home.html`: cards + 6 Chart.js charts + a "Today's meal
+  plan" card with three states: today's meals from the active plan, latest plan
+  with a "No plan covers today" note when no plan is active, and an empty state
+  with a "Build meal plan" button. "View plan" and "All plans" buttons link to the
+  meal-plan pages. JS labels are translated with `{{ "…"|tr|escapejs }}`.
+- Dashboard quick buttons (log food, log exercise, meal plan, log water) all use
+  `btn-brand` for a consistent theme look.
+- The delete confirmation page (`templates/tracking/object_delete.html`) uses a
+  `.confirm-box` styled with theme CSS variables (`--tile-soft`, `--ink`,
+  `--line`), fixing the unreadable light `bg-light` box in dark mode.
 
 Exact score formula:
 
@@ -502,15 +614,25 @@ Open the page in a browser → browser menu → "Add to Home screen".
 .venv/bin/python manage.py test
 ```
 
-Coverage: model calculations, data isolation, CRUD and food formset, dashboard
-and score services, JSON, report filters/CSV/HTMX/pagination, authentication,
-Jalali round-trip conversion, bilingual behavior and sign-up removal, and the
-`create_admin` command.
+Coverage (**215 tests** in total): model calculations, data isolation, CRUD and
+food formset, meal planner (26 tests: Jalali week/month/season boundaries, no
+repeated food within a week, rotation and week boundaries, shortage warnings,
+snapshot after food deletion, forms, views, owner isolation and theme-safe delete
+page), dashboard and score services, today's meal-plan dashboard card (active plan,
+latest-plan fallback, per-user isolation), JSON, report filters/CSV/HTMX/pagination,
+authentication, Jalali round-trip conversion, bilingual behavior and sign-up
+removal, automatic language selection from IP, and the `create_admin` command.
 
 Run only the bilingual tests:
 
 ```bash
 .venv/bin/python manage.py test apps.localization
+```
+
+Run only the meal-plan tests:
+
+```bash
+.venv/bin/python manage.py test apps.tracking.tests.test_meal_plan
 ```
 
 ---
@@ -525,6 +647,9 @@ Run only the bilingual tests:
 | add a new tracking form/field | `apps/tracking/models.py` + `forms.py` + `views.py` + `urls.py` + template |
 | add a report | `apps/reports/registry.py` (register in `REPORTS`) |
 | change health-score goals/weights | `apps/dashboard/services.py` (`WEIGHT_*`) |
+| change meal-plan rules | `apps/tracking/meal_plan_service.py` (`MIN_FOODS_PER_MEAL`, `MIN_UNIQUE_FOODS`, `MAX_PLAN_DAYS`, assignment algorithm) |
+| update the Iranian IP range list | `apps/localization/data/iran_ip_ranges.txt` (one CIDR per line; IPv4 and IPv6) |
+| disable/enable automatic language selection | `.env` → `GEO_LANGUAGE_ENABLED=0` or `1` |
 | change port/host | `.env` (`APP_PORT`, `APP_HOST`) |
 | create an admin user | `python manage.py create_admin` |
 | generate demo data | `python manage.py seed_demo` |
@@ -558,6 +683,8 @@ After changing static files in production:
 | static files fail to load | `collectstatic --noinput` then `restart.sh` |
 | Jalali date rejected | format `۱۴۰۴/۰۸/۱۹` or `۱۴۰۴-۰۸-۱۹`; Persian digits accepted |
 | language won't change | clear the `django_language` cookie and select again |
+| automatic language does not match the IP country | check `GEO_LANGUAGE_ENABLED=1`; behind a proxy/CDN send `CF-IPCountry` or `X-Forwarded-For`/`X-Real-IP` correctly; private/local IPs default to Persian |
+| meal plan repeats a food | each meal needs at least 7 distinct foods and 21 distinct foods in total; read the warnings above the form |
 | `admin` can't log in | `python manage.py create_admin --reset` |
 
 ---
@@ -570,3 +697,26 @@ After changing static files in production:
   `CSRF_COOKIE_SECURE=1`, and HSTS if appropriate.
 - Before release: `.venv/bin/python manage.py check --deploy`.
 - Change the default `admin+123` password immediately.
+
+---
+
+## 18) Recent changes (Changelog)
+
+- **Meal planner**: added `MealPlanFood`, `MealPlan` and `MealPlanEntry` models
+  (migration `tracking.0002`), `apps/tracking/meal_plan_service.py`, views/URLs/
+  forms/admin/templates and tests; weekly, Jalali-monthly, seasonal and custom
+  ranges with no repeated food within a week, rotation between weeks, avoiding
+  repeating the previous week's last dinner on the next week's first day, and
+  shortage warnings.
+- **Dashboard card**: shows today's meals from the active meal plan (or the latest
+  plan and an empty state) with view/build/all-plan links; dashboard quick buttons
+  now consistently use `btn-brand`.
+- **Dark-mode fix**: the delete confirmation box now uses `.confirm-box` and theme
+  variables instead of `bg-light`.
+- **Automatic language from IP**: added `GeoLanguageMiddleware`,
+  `apps/localization/geo.py`, the offline list `data/iran_ip_ranges.txt`, the
+  `GEO_LANGUAGE_ENABLED` setting and 10 new tests; manual 🌐 language choice is
+  fully preserved and no network request is made.
+- **Translations/docs**: added English translation keys for meal-plan and dashboard
+  strings in `translations.py` and updated Persian/English docs and README.
+- **Tests**: 215 tests pass in total (previously 205).

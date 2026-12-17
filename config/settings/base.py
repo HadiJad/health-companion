@@ -95,6 +95,8 @@ MIDDLEWARE = [
     # WhiteNoise برای سرو کردن فایل‌های استاتیک بدون دپندنسی خارجی
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    # تشخیص زبان از کشور IP (در نبود انتخاب دستی کاربر) — باید قبل از LocaleMiddleware باشد
+    "apps.localization.geo.GeoLanguageMiddleware",
     # انتخاب زبان (فارسی/انگلیسی) از سشن یا کوکی django_language
     "django.middleware.locale.LocaleMiddleware",
     # ترجمهٔ خودکار متن‌های HTML در حالت انگلیسی (باید بعد از LocaleMiddleware باشد)
@@ -158,6 +160,11 @@ USE_TZ = True
 LANGUAGE_COOKIE_NAME = "django_language"
 LANGUAGE_COOKIE_AGE = 60 * 60 * 24 * 365
 LOCALE_PATHS = [BASE_DIR / "locale"]
+# انتخاب خودکار زبان بر اساس کشور IP (ایران → فارسی، غیرایران → انگلیسی)
+GEO_LANGUAGE_ENABLED = env.bool("GEO_LANGUAGE_ENABLED", default=True)
+GEO_LANGUAGE_IRAN = "fa"
+GEO_LANGUAGE_OTHER = "en"
+GEO_LANGUAGE_DEFAULT = "fa"
 
 # ---------------------------------------------------------------
 # Static / Media

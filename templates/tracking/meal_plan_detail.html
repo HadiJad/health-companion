@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load i18n_tags %}
+
+{% block title %}{{ plan.title|tr }} | {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-end justify-content-between mb-3 flex-wrap gap-2">
+    <div>
+        <h1 class="page-title mb-1">🍽️ {{ plan.title|tr }}</h1>
+        <p class="page-subtitle mb-0">
+            <span class="badge badge-soft badge-food">{{ plan.get_period_type_display|tr }}</span>
+            {{ range_display }}
+            <span>·</span>
+            {{ plan.day_count|localdigits }} <span>روز</span>
+        </p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap no-print">
+        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.print()">🖨️ چاپ</button>
+        <a class="btn btn-sm btn-outline-danger" href="{{ delete_url }}">🗑️ حذف برنامه</a>
+        <a class="btn btn-sm btn-brand" href="{% url 'tracking:meal_plan' %}">بازگشت</a>
+    </div>
+</div>
+
+{% for week in weeks %}
+<div class="card border-0 shadow-sm mb-3 meal-plan-week">
+    <div class="card-body p-2 p-md-3">
+        <h2 class="section-title h6 mb-2">
+            <span>هفته {{ week.index|localdigits }}</span>
+            <span class="small text-muted fw-normal">({{ week.range_display }})</span>
+        </h2>
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle mb-0 meal-plan-table">
+                <thead>
+                <tr>
+                    <th>روز</th>
+                    <th>تاریخ</th>
+                    <th>🥞 صبحانه</th>
+                    <th>🍲 ناهار</th>
+                    <th>🍽️ شام</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for day in week.days %}
+                <tr{% if day.is_today %} class="table-primary"{% endif %}>
+                    <td class="day-cell">{{ day.weekday }}</td>
+                    <td class="date-cell">
+                        <div>{{ day.date_numeric }}</div>
+                        <div class="small text-muted">{{ day.date_long }}</div>
+                    </td>
+                    <td>{{ day.breakfast }}</td>
+                    <td>{{ day.lunch }}</td>
+                    <td>{{ day.dinner }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

@@ -13,7 +13,7 @@ from django.views.generic import TemplateView
 
 from apps.localization.dates import is_english, local_date
 
-from .services import dashboard_chart_data, health_score, today_summary
+from .services import dashboard_chart_data, health_score, today_meal_plan, today_summary
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +39,7 @@ class DashboardHomeView(LoginRequiredMixin, TemplateView):
         ctx["score"] = health_score(user)
         ctx["today_jalali"] = local_date(timezone.localtime())
         ctx["greeting_name"] = user.get_full_name() or user.username
+        ctx["meal_plan"] = today_meal_plan(user, summary["day"])
         return ctx
 
 
