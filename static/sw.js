@@ -7,7 +7,7 @@
    - داده‌ی چارت (/data.json): network-first با fallback به آخرین داده
    ===================================================================== */
 
-const CACHE_VERSION = 'health-companion-v4';
+const CACHE_VERSION = 'health-companion-v5';
 
 const PRECACHE_URLS = [
   '/',
@@ -16,6 +16,7 @@ const PRECACHE_URLS = [
   '/static/css/app.css',
   '/static/css/datetime-picker.css',
   '/static/js/app.js',
+  '/static/js/biorhythm.js',
   '/static/js/clock.js',
   '/static/js/theme.js',
   '/static/js/jalali_picker.js',

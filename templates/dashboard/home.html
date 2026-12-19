@@ -199,6 +199,37 @@
     </div>
 </div>
 
+
+<!-- نمودار بیوریتم -->
+<div class="card border-0 shadow-sm chart-card mt-3">
+    <div class="card-body p-3">
+        <div class="d-flex align-items-start justify-content-between flex-wrap gap-2 mb-2">
+            <div>
+                <h2 class="section-title mb-1">🌀 نمودار بیوریتم — سه چرخهٔ اصلی</h2>
+                <p class="page-subtitle mb-0 small">یک ماه گذشته تا یک ماه آینده · بر پایهٔ تاریخ تولد پروفایل شما</p>
+            </div>
+            <a class="btn btn-sm btn-brand" href="{% url 'biorhythm:home' %}">تحلیل کامل و مقایسه</a>
+        </div>
+        {% if biorhythm.available %}
+        <div class="d-flex flex-wrap gap-2 mb-2 small">
+            {% for item in biorhythm.today %}
+            <span class="badge badge-soft" style="background: {{ item.color }}22; color: {{ item.color }};">
+                {{ item.icon }} {{ item.label }}: {{ item.value_text }} ({{ item.state_label }})
+            </span>
+            {% endfor %}
+        </div>
+        <div class="biorhythm-canvas-wrap" style="position: relative; height: 260px;">
+            <canvas id="biorhythm-chart" aria-label="نمودار بیوریتم"></canvas>
+        </div>
+        {% else %}
+        <div class="alert alert-info border-0 mb-0 small" role="note">
+            {{ biorhythm.message }}
+            <a class="btn btn-sm btn-brand ms-2" href="{% url 'accounts:profile' %}">ثبت تاریخ تولد</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
 <!-- نمودارها -->
 <div class="row g-3 mt-1">
     <div class="col-12 col-lg-6">
@@ -344,6 +375,55 @@
                     datasets: [{label: '{{ "سطح استرس"|tr|escapejs }}', data: data.stress.levels, borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,.08)', fill: true, tension: .35, borderWidth: 2, pointRadius: 3, spanGaps: true}]
                 },
                 options: baseOptions('{{ "سطح (۱-۱۰)"|tr|escapejs }}')
+            });
+        }
+
+        var bioEl = document.getElementById('biorhythm-chart');
+        if (bioEl && data.biorhythm && data.biorhythm.available && window.Chart) {
+            var bioSuffix = '{{ "٪"|tr|escapejs }}';
+            new Chart(bioEl, {
+                type: 'line',
+                data: {
+                    labels: data.biorhythm.labels,
+                    datasets: data.biorhythm.datasets.map(function (ds) {
+                        return {
+                            label: (ds.icon ? ds.icon + ' ' : '') + ds.label,
+                            data: ds.data,
+                            borderColor: ds.color,
+                            backgroundColor: ds.color,
+                            fill: false,
+                            tension: .32,
+                            borderWidth: 2,
+                            pointRadius: 1.5,
+                            pointHoverRadius: 4
+                        };
+                    })
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {mode: 'index', intersect: false},
+                    plugins: {
+                        legend: {position: 'bottom', labels: {usePointStyle: true, boxWidth: 10}},
+                        tooltip: {
+                            callbacks: {
+                                label: function (ctx) {
+                                    var v = Math.round(ctx.parsed.y * 10) / 10;
+                                    var sign = v > 0 ? '+' : (v < 0 ? '−' : '');
+                                    return ctx.dataset.label + ': ' + sign + faNumber(Math.abs(v), 1) + bioSuffix;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {grid: {display: false}, ticks: {maxRotation: 0, autoSkip: true, maxTicksLimit: 12}},
+                        y: {
+                            min: -100, max: 100,
+                            grid: {color: 'rgba(148,163,184,.18)'},
+                            ticks: {stepSize: 50, callback: function (value) { return faNumber(value, 0) + bioSuffix; }}
+                        }
+                    }
+                }
             });
         }
 

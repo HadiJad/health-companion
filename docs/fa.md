@@ -10,7 +10,8 @@
 
 سلامت یار یک وب‌اپلیکیشن **کاملاً آفلاین** برای ثبت و پیگیری روزانهٔ سلامت شخصی است.
 هفت حوزهٔ ثبت دارد: وزن، آب، غذا، ورزش، خواب، دارو/مکمل و استرس؛ به‌همراه
-داشبورد نموداری، «نمرهٔ سلامت» روزانه و گزارش‌های فیلترشدنی با خروجی CSV.
+داشبورد نموداری، **بیوریتم و مقایسهٔ آن با شخص دیگر**، «نمرهٔ سلامت» روزانه و
+گزارش‌های فیلترشدنی با خروجی CSV.
 
 ویژگی‌های کلیدی:
 
@@ -20,6 +21,12 @@
 - **برنامه غذایی هوشمند**: ثبت غذاهای دلخواه به تفکیک صبحانه/ناهار/شام و ساخت
   برنامهٔ هفتگی، ماهانه (شمسی)، فصلی یا بازهٔ دلخواه؛ بدون تکرار هیچ غذایی در طول
   هفته و با چرخش تنوع بین هفته‌ها.
+- **بیوریتم پیشرفته**: صفحهٔ مستقل `/biorhythm/` با تحلیل کامل چرخه‌های اصلی
+  (فیزیکی ۲۳، عاطفی ۲۸، ذهنی ۳۳ روز) و فرعی (معنوی ۵۳، آگاهی ۴۸،
+  زیبایی‌شناسی ۴۳، شهودی ۳۸ روز) + میانگین سه چرخهٔ اصلی، کمینه/بیشینهٔ بازه و
+  روزهای بحرانی؛ نمودار تعاملی با روشن/خاموش کردن هر چرخه، نمای پیش‌فرض یک ماه
+  گذشته تا یک ماه آینده (و ۲ تا ۳ ماه آینده)، چاپ/PDF و مقایسه با شخص دیگر با
+  ذخیرهٔ تاریخ تولد و نمودار تفاوت؛ کاملاً آفلاین.
 - **انتخاب‌گر تاریخ/ساعت** با تقویم ماه و صفحهٔ ساعتِ عقربه‌ای (سبک HandyControl)،
   هماهنگ با تم روشن/تیره و با ارقام فارسی در حالت فارسی.
 - **ساعت و تاریخ زنده** در سربرگ همهٔ صفحات.
@@ -240,8 +247,12 @@ grep '^DJANGO_ALLOWED_HOSTS=' .env
   هنوز روی پورت مانده است. `./stop.sh` اکنون آن را حذف می‌کند؛ دوباره
   `./restart.sh` را اجرا کنید.
 - اگر مدل‌ها عوض شده‌اند، `update.sh` خودش `migrate` را اجرا می‌کند (برای برنامهٔ
-  غذایی مایگریشن `0002_mealplan_mealplanfood_mealplanentry_and_more` اعمال
-  می‌شود). اجرای دستی: `.venv/bin/python manage.py migrate`.
+  غذایی مایگریشن `0002_mealplan_mealplanfood_mealplanentry_and_more` و برای
+  بیوریتم `biorhythm.0001_initial` اعمال می‌شود). اجرای دستی:
+  `.venv/bin/python manage.py migrate`.
+- به‌روزرسانی، فایل‌های استاتیک جدید از جمله `static/js/biorhythm.js` و استایل
+  بیوریتم را هم `collectstatic` می‌کند؛ دادهٔ مقایسهٔ ذخیره‌شده در دیتابیس
+  دست‌نخورده می‌ماند.
 - برای استفاده از انتخاب خودکار زبان، در `.env` مقدار `GEO_LANGUAGE_ENABLED=1`
   را نگه دارید (یا برای غیرفعال‌سازی `0` بگذارید) و سپس `./restart.sh` را اجرا کنید.
   این قابلیت به هیچ بسته یا سرویس اینترنتی نیاز ندارد.
@@ -269,7 +280,8 @@ health/
 ├── apps/
 │   ├── accounts/     # ورود/خروج، گذرواژه، پروفایل، ساخت مدیر
 │   ├── tracking/     # ۱۳ مدل داده + CRUD + فرم‌ها + برنامه غذایی + seed_demo
-│   ├── dashboard/    # سرویس‌های آمار، نمرهٔ سلامت، کارت برنامه غذایی امروز، JSON، sw.js
+│   ├── dashboard/    # سرویس‌های آمار، نمرهٔ سلامت، کارت برنامه غذایی امروز، JSON (شامل بیوریتم)، sw.js
+│   ├── biorhythm/    # مدل/فرم/ویو/سرویس/ادمین/تست‌های بیوریتم و مقایسه با شخص دیگر
 │   ├── reports/      # فیلترها، ستون‌های گزارش، CSV/HTML/HTMX
 │   ├── localization/ # لایهٔ دو‌زبانه (ترجمه، تاریخ، ارقام، middleware، geo.py + داده IP ایران)
 │   ├── jalali_utils.py       # تبدیل/پارس/فرمت تاریخ شمسی
@@ -286,6 +298,12 @@ health/
 برنامه)، `apps/tracking/meal_plan_views.py` (ویوها)، قالب‌های
 `templates/tracking/meal_plan_home.html` و `meal_plan_detail.html`، و مایگریشن
 `apps/tracking/migrations/0002_mealplan_mealplanfood_mealplanentry_and_more.py`.
+مسیرهای بیوریتم: `apps/biorhythm/services.py` (محاسبه، تحلیل، مقایسه و دادهٔ
+داشبورد)، `apps/biorhythm/models.py` (مدل `BiorhythmComparison`)،
+`apps/biorhythm/forms.py`، `apps/biorhythm/views.py`،
+`apps/biorhythm/migrations/0001_initial.py`، قالب
+`templates/biorhythm/home.html`، اسکریپت `static/js/biorhythm.js` و تست‌های
+`apps/biorhythm/tests/`.
 دادهٔ آفلاین تشخیص کشور در `apps/localization/data/iran_ip_ranges.txt` قرار دارد.
 
 ---
@@ -294,7 +312,9 @@ health/
 
 ### `base.py`
 - `BASE_DIR`، خواندن `.env` با `django-environ`.
-- `INSTALLED_APPS`: اپ‌های جنگو + `django_filters` + چهار اپ پروژه.
+- `INSTALLED_APPS`: اپ‌های جنگو + `django_filters` + پنج اپ پروژه
+  (`accounts`، `tracking`، `dashboard`، `reports`، `biorhythm`)؛ لایهٔ
+  `apps.localization` از طریق middleware/context processor بارگذاری می‌شود.
 - `MIDDLEWARE`: ترتیب مهم است — `SessionMiddleware`، سپس
   `apps.localization.geo.GeoLanguageMiddleware` (انتخاب خودکار زبان از کشور IP
   در نبود انتخاب دستی)، سپس `LocaleMiddleware` و بعد از آن
@@ -334,7 +354,9 @@ health/
 
 ## ۶) مدل‌های داده (`apps/tracking/models.py`)
 
-همهٔ مدل‌ها از `TimeStampedModel` ارث می‌برند (`created_at`، `updated_at`).
+همهٔ مدل‌های حوزهٔ سلامت از `TimeStampedModel` در `apps/tracking/models.py` ارث
+می‌برند (`created_at`، `updated_at`). مدل مقایسهٔ بیوریتم در
+`apps/biorhythm/models.py` تعریف شده و `TimeStampedModel` مستقل خود را دارد.
 
 | مدل | فیلدهای اصلی | نکته |
 |---|---|---|
@@ -351,6 +373,7 @@ health/
 | `MealPlan` | `user`، `title`، `period_type` (هفتگی/ماهانه/فصلی/بازه دلخواه)، `start_date`، `end_date` | `day_count` محاسباتی؛ index روی `(user, start_date)` |
 | `MealPlanEntry` | `plan`، `date`، `meal_type`، `food` (`SET_NULL`)، `food_name` (snapshot) | یکتا بر اساس `(plan, date, meal_type)`؛ `display_name` نام به‌روز یا snapshot |
 | `StressLog` | `level` (۱–۱۰)، `note`، `logged_at` | — |
+| `BiorhythmComparison` | `user` (OneToOne، `related_name="biorhythm_comparison"`)، `name` (اختیاری تا ۱۲۰ نویسه)، `birth_date` | تاریخ تولد و نام شخص مقایسه برای هر کاربر؛ با حذف کاربر پاک می‌شود؛ مقادیر بیوریتم ذخیره نمی‌شوند. |
 
 **قاعدهٔ مهم**: هیچ‌کدام از مقادیر محاسباتی (سن، BMI، کالری، مدت‌ها) در دیتابیس
 ذخیره نمی‌شوند؛ همیشه `@property` هستند. تاریخ‌ها همیشه **میلادی/UTC-aware**
@@ -359,7 +382,9 @@ health/
 ### جداسازی داده بین کاربران
 همهٔ ویوها queryset را به `request.user` محدود می‌کنند؛ دسترسی به رکورد دیگران
 `404` می‌دهد (تست‌شده در `apps/tracking/tests/`). این قاعده در برنامهٔ غذایی هم
-برای غذاها، برنامه‌ها، نمایش جزئیات و حذف برقرار است.
+برای غذاها، برنامه‌ها، نمایش جزئیات و حذف برقرار است. صفحهٔ بیوریتم نیز مدل
+`BiorhythmComparison` را فقط با `user=request.user` می‌خواند، ذخیره و حذف می‌کند
+(تست جداسازی کاربران در `apps/biorhythm/tests/test_views.py`).
 
 ### برنامه غذایی (سرویس و الگوریتم)
 منطق تولید برنامه در `apps/tracking/meal_plan_service.py` است:
@@ -401,6 +426,54 @@ health/
 - ادمین: `MealPlanFoodAdmin`، `MealPlanAdmin` و `MealPlanEntryAdmin` با نمایش
   تاریخ شمسی/بومی‌سازی‌شده ثبت شده‌اند.
 
+### بیوریتم و مقایسه (سرویس، مدل و ویو)
+منطق کامل در `apps/biorhythm/services.py` است و هیچ مقدار محاسبه‌شده‌ای در
+دیتابیس ذخیره نمی‌شود:
+
+- **چرخه‌ها**: اصلی شامل فیزیکی (۲۳ روز)، عاطفی (۲۸ روز) و ذهنی (۳۳ روز)؛ فرعی
+  شامل معنوی (۵۳)، آگاهی (۴۸)، زیبایی‌شناسی (۴۳) و شهودی (۳۸)؛ به‌همراه کلید
+  `average` که میانگین مقادیر لحظه‌ای سه چرخهٔ اصلی است.
+- **فرمول**: برای هر تاریخ هدف، `days_since_birth = (target − birth_date).days` و
+  مقدار برابر `sin(2π × days_since_birth / cycle_days) × 100` است (برای میانگین،
+  میانگین مقادیر سه چرخهٔ اصلی). مقادیر در بازهٔ ۱۰۰−٪ تا ۱۰۰+٪ گرد می‌شوند.
+- **تحلیل هر چرخه**: `cycle_day_info` روز چرخه، مقدار خام/گردشده، وضعیت
+  (`positive`/`negative`/`critical`)، جهت موج (`ascending`/`descending`) و روز
+  بحرانی (عبور از صفر) را می‌سازد؛ `present_cycle_info` نمایش فارسی/انگلیسی،
+  درصد و برچسب وضعیت/جهت را اضافه می‌کند. `user_biorhythm_report` برای هر چرخه
+  کارت، کمینه/بیشینه در بازهٔ انتخابی، تعداد و نزدیک‌ترین روز بحرانی، تحلیل کلی
+  (میانگین، قوی‌ترین/ضعیف‌ترین چرخهٔ اصلی) و دادهٔ نمودار همهٔ چرخه‌ها را
+  برمی‌گرداند.
+- **بازه**: `PAST_DAYS=30` و `ALLOWED_FUTURE_DAYS=(30, 60, 90)`؛ پیش‌فرض
+  `DEFAULT_FUTURE_DAYS=30` است. پس نمودار به‌طور پیش‌فرض ۶۱ روز (۳۰ روز گذشته
+  تا ۳۰ روز آینده)، و با `future=60` یا `future=90` به‌ترتیب ۹۱ یا ۱۲۱ روز را
+  پوشش می‌دهد. مقدار نامعتبر با `parse_future_days` به ۳۰ برمی‌گردد.
+- **مقایسه**: `compare_biorhythms` مقدار امروز هر دو نفر را محاسبه می‌کند؛
+  `diff = user_today − other_today`، شباهت بازه‌ای از میانگین قدرمطلق تفاوت‌ها
+  (۱۰۰ − نصف میانگین)، و `phase_alignment` از کسینوس اختلاف فاز
+  `(cos(Δt) + 1) / 2 × 100` به دست می‌آید. تحلیل هر چرخه شامل تفاوت، رابطه
+  (`very_close`/`close`/`noticeable`/`large`/`opposite`)، فاز مخالف (نشانه‌های
+  مخالف امروز) و راهنمای مقایسه است؛ نمودار مقایسه دو خط (شما و شخص مقابل) و
+  میله‌های تفاوت را با دو محور (`y` برای درصد و `y1` برای تفاوت) نشان می‌دهد.
+- **فرم و ذخیرهٔ مقایسه**: `ComparisonPersonForm` از `JalaliDateField` استفاده
+  می‌کند؛ در فارسی تاریخ شمسی (با ارقام فارسی) و در انگلیسی تاریخ میلادی
+  (`YYYY-MM-DD`) را می‌پذیرد. نام اختیاری است و تاریخ تولد آینده با پیام
+  دوزبانه رد می‌شود. ویو `BiorhythmHomeView` (نیازمند ورود) با POST عملیات
+  `save_comparison` (ساخت/به‌روزرسانی یک رکورد برای کاربر) و `delete_comparison`
+  را انجام می‌دهد و پارامترهای `future`/`cycle` را در ریدایرکت حفظ می‌کند.
+- **صفحه و نمودارها**: `templates/biorhythm/home.html` کارت‌های همهٔ چرخه‌ها،
+  چک‌باکس روشن/خاموش هر چرخه و دکمه‌های «همه/فقط اصلی/فقط فیزیکی»، فرم و بخش
+  مقایسه، راهنمای کامل و پرسش‌های متداول را رندر می‌کند.
+  `static/js/biorhythm.js` نمودار کاربر (Chart.js محلی)، مخفی‌سازی هر چرخه با
+  ذخیره در `localStorage`، نمودار مقایسه، ارسال خودکار فرم فیلتر هنگام تغییر
+  انتخاب‌ها، هماهنگی رنگ نمودار با تم روشن/تیره و دکمه‌های چاپ/PDF
+  (`window.print()`) را مدیریت می‌کند. همهٔ منابع نمودار محلی و بدون CDN هستند.
+- **داشبورد**: `dashboard_biorhythm_data(user)` دادهٔ سه چرخهٔ اصلی را برای بازهٔ
+  ±۳۰ روز یا پیام «تاریخ تولد ثبت کنید» برمی‌گرداند؛ کلید `biorhythm` در
+  `/data.json` و context `DashboardHomeView` قرار دارد و در
+  `templates/dashboard/home.html` با Chart.js رندر می‌شود.
+- **ادمین**: `BiorhythmComparisonAdmin` با نمایش تاریخ شمسی/بومی‌سازی‌شده در
+  `apps/biorhythm/admin.py` ثبت شده است.
+
 ---
 
 ## ۷) مسیرها (URLs)
@@ -424,6 +497,7 @@ health/
 | `/track/meal-plan/` | `tracking:meal_plan` | صفحهٔ اصلی برنامه غذایی: لیست غذاها، ساخت برنامه، لیست برنامه‌ها |
 | `/track/meal-plan/<pk>/` | `tracking:meal_plan_detail` | نمایش جدول برنامه غذایی (فقط مالک) |
 | `/track/meal-plan/<pk>/delete/` | `tracking:meal_plan_delete` | حذف برنامه غذایی (فقط مالک) |
+| `/biorhythm/` | `biorhythm:home` | صفحهٔ مستقل بیوریتم: تحلیل چرخه‌ها، نمودار، چاپ/PDF و مقایسه با شخص دیگر؛ پارامترهای اختیاری `future=30\|60\|90` و `cycle=<key>` |
 | `/i18n/setlang/` | `set_language` | تغییر زبان استاندارد جنگو |
 | `/admin/` | — | پنل مدیریت جنگو |
 
@@ -566,9 +640,12 @@ LocalizationMiddleware (ترجمهٔ خودکار HTML در حالت en)
     برنامه) یا در نبود آن آخرین برنامهٔ ساخته‌شده، به‌همراه وعده‌های امروز
     (صبحانه/ناهار/شام) و وضعیت `has_active` / `has_plan`.
   - برچسب‌ها و واحدها با `tr()` و اعداد با `local_number()` ساخته می‌شوند.
-- `apps/dashboard/views.py`: `DashboardHomeView` (شامل `meal_plan` در context)،
-  `ChartDataView` (`/data.json`)، `OfflineView`، `service_worker`.
-- `templates/dashboard/home.html`: کارت‌ها + ۶ نمودار Chart.js + کارت «برنامه
+- `apps/dashboard/views.py`: `DashboardHomeView` (شامل `meal_plan` و `biorhythm`
+  در context)، `ChartDataView` (`/data.json` که `dashboard_chart_data` کلید
+  `biorhythm` را اضافه می‌کند)، `OfflineView`، `service_worker`.
+- `templates/dashboard/home.html`: کارت‌ها + ۶ نمودار Chart.js حوزه‌های سلامت +
+  کارت نمودار بیوریتم (سه چرخهٔ اصلی، بازهٔ ±۳۰ روز، لینک «تحلیل کامل و مقایسه»
+  و پیام راهنما برای کاربر بدون تاریخ تولد) + کارت «برنامه
   غذایی امروز» با سه حالت: وعده‌های امروز از برنامهٔ فعال، نمایش آخرین برنامه
   با پیام «برنامه‌ای برای امروز ندارید» در صورت نبود برنامهٔ فعال، و حالت خالی
   با دکمهٔ «ساخت برنامه غذایی». دکمه‌های «مشاهده برنامه» و «همهٔ برنامه‌ها» به
@@ -633,8 +710,10 @@ python manage.py create_admin --username boss --password 'S3cret!'
 ## ۱۳) آفلاین و PWA
 
 - `static/manifest.json` + `static/sw.js` (سرو از `/sw.js` برای اسکوپ کامل).
-- Service Worker پوستهٔ اپ (CSS/JS/فونت/vendors) را precache می‌کند؛ صفحات
-  network-first با fallback کش‌شده و `/offline/` برای حالت بدون شبکه.
+- Service Worker پوستهٔ اپ (CSS/JS/فونت/vendors از جمله
+  `static/js/biorhythm.js`) را precache می‌کند؛ صفحات network-first با fallback
+  کش‌شده و `/offline/` برای حالت بدون شبکه. کش با `CACHE_VERSION` در
+  `static/sw.js` نسخه‌بندی می‌شود.
 - هیچ URL خارجی (CDN) در قالب‌ها/JS/CSS نیست؛ فقط هدر لایسنس فایل‌های vendor.
 - نصب آفلاین: همهٔ wheelها در `wheels/` و همهٔ assetها در `static/vendor/`.
 
@@ -649,10 +728,14 @@ python manage.py create_admin --username boss --password 'S3cret!'
 .venv/bin/python manage.py test
 ```
 
-پوشش (مجموع **۲۱۵ تست**): محاسبات مدل، جداسازی داده، CRUD و فرم‌ست غذا،
+پوشش (مجموع **۲۷۷ تست**): محاسبات مدل، جداسازی داده، CRUD و فرم‌ست غذا،
 برنامهٔ غذایی (۲۶ تست: محاسبات مرزهای شمسی هفته/ماه/فصل، عدم تکرار غذا در هفته،
 چرخش و مرز هفته‌ها، هشدارهای کمبود غذا، snapshot پس از حذف غذا، فرم‌ها، ویوها،
-دسترسی مالکانه و صفحهٔ حذف سازگار با تم تیره)، سرویس‌های داشبورد و نمره، کارت
+دسترسی مالکانه و صفحهٔ حذف سازگار با تم تیره)، **بیوریتم (۶۲ تست: فرمول و
+طول چرخه‌ها، میانگین سه چرخهٔ اصلی، بازه‌های ۳۰/۶۰/۹۰ روز و fallback،
+کمینه/بیشینه و روزهای بحرانی، مقایسه/شباهت/هم‌فازی/فاز مخالف، فرم و مدل
+مقایسه، ذخیره/ویرایش/حذف و ماندگاری پس از خروج و ورود، جداسازی کاربران،
+دوزبانه بودن صفحه/خطاها و کارت داشبورد)**، سرویس‌های داشبورد و نمره، کارت
 برنامهٔ غذایی امروز داشبورد (برنامهٔ فعال، آخرین برنامه، جداسازی کاربران)، JSON،
 فیلتر/CSV/HTMX/صفحه‌بندی گزارش، احراز هویت، تبدیل رفت‌وبرگشت تاریخ شمسی،
 دوزبانه بودن و حذف ثبت‌نام، انتخاب خودکار زبان از IP، و فرمان `create_admin`.
@@ -669,6 +752,12 @@ python manage.py create_admin --username boss --password 'S3cret!'
 .venv/bin/python manage.py test apps.tracking.tests.test_meal_plan
 ```
 
+اجرای فقط تست‌های بیوریتم، مقایسه و یکپارچگی داشبورد:
+
+```bash
+.venv/bin/python manage.py test apps.biorhythm
+```
+
 ---
 
 ## ۱۵) نگهداری و تغییرات رایج
@@ -682,6 +771,8 @@ python manage.py create_admin --username boss --password 'S3cret!'
 | گزارش جدید بسازم | `apps/reports/registry.py` (ثبت در `REPORTS`) |
 | هدف/وزن نمرهٔ سلامت را عوض کنم | `apps/dashboard/services.py` (`WEIGHT_*`) |
 | قواعد برنامهٔ غذایی را عوض کنم | `apps/tracking/meal_plan_service.py` (`MIN_FOODS_PER_MEAL`، `MIN_UNIQUE_FOODS`، `MAX_PLAN_DAYS`، الگوریتم تخصیص) |
+| طول چرخه‌ها/بازهٔ بیوریتم را عوض کنم | `apps/biorhythm/services.py` (`CYCLE_DEFINITIONS`، `PAST_DAYS`، `ALLOWED_FUTURE_DAYS`، `DEFAULT_FUTURE_DAYS`)؛ متن‌های راهنما با `tr()` و کلیدهای `EN` |
+| ظاهر/تعامل نمودارهای بیوریتم را عوض کنم | `static/js/biorhythm.js` و `static/css/app.css` (بخش بیوریتم؛ بدون CDN) |
 | فهرست بازه‌های IP ایران را به‌روز کنم | `apps/localization/data/iran_ip_ranges.txt` (یک CIDR در هر خط؛ IPv4 و IPv6) |
 | انتخاب خودکار زبان را خاموش/روشن کنم | `.env` → `GEO_LANGUAGE_ENABLED=0` یا `1` |
 | کل پروژه را از GitHub به‌روز کنم | `./update.sh` (پشتیبان در `backups/`، بدون حذف داده‌ها) |
@@ -720,6 +811,9 @@ python manage.py create_admin --username boss --password 'S3cret!'
 | زبان عوض نمی‌شود | کوکی `django_language` را پاک کنید و دوباره انتخاب کنید |
 | زبان خودکار با IP کشور مطابق انتظار نیست | بررسی کنید `GEO_LANGUAGE_ENABLED=1` باشد؛ پشت پروکسی/CDN هدر `CF-IPCountry` یا `X-Forwarded-For`/`X-Real-IP` را درست بفرستید؛ IPهای خصوصی/محلی طبق پیش‌فرض فارسی می‌شوند |
 | برنامهٔ غذایی تکرار دارد | هر وعده حداقل ۷ غذای مجزا و مجموعاً ۲۱ غذای مجزا لازم دارد؛ هشدارهای بالای فرم را بخوانید |
+| صفحهٔ بیوریتم می‌گوید تاریخ تولد ثبت نشده | تاریخ تولد را از «پروفایل» ذخیره کنید؛ محاسبات از همان `Profile.birth_date` انجام می‌شود |
+| تاریخ تولد شخص مقایسه ذخیره نمی‌شود | در فارسی تاریخ شمسی (مثل `۱۳۷۰/۰۱/۰۱`) و در انگلیسی میلادی (`YYYY-MM-DD`) وارد کنید؛ تاریخ آینده رد می‌شود |
+| نمودار بیوریتم/مقایسه نمایش داده نمی‌شود | `./restart.sh` را اجرا کنید تا `static/js/biorhythm.js` و استایل‌ها collect شوند؛ کش PWA را هم یک‌بار تازه کنید |
 | `update.sh` خطای دریافت از GitHub می‌دهد | اتصال اینترنت/دسترسی به `github.com` را بررسی کنید و دوباره `./update.sh` را اجرا کنید؛ داده‌ها و پشتیبان `backups/` دست‌نخورده‌اند |
 | `admin` وارد نمی‌شود | `python manage.py create_admin --reset` |
 
@@ -738,6 +832,14 @@ python manage.py create_admin --username boss --password 'S3cret!'
 
 ## ۱۸) تغییرات اخیر (Changelog)
 
+- **بیوریتم پیشرفته**: افزودن اپ `apps.biorhythm` با مدل
+  `BiorhythmComparison` و مایگریشن `0001_initial`، فرم دوزبانه، سرویس تحلیل
+  چرخه‌های اصلی/فرعی/میانگین، کمینه/بیشینه/روزهای بحرانی، مقایسه و نمودار
+  تفاوت، ویو `BiorhythmHomeView` و صفحهٔ مستقل `/biorhythm/` با چاپ/PDF؛
+  افزودن کارت نمودار بیوریتم به داشبورد و کلید `biorhythm` به `/data.json`؛
+  افزودن `static/js/biorhythm.js` محلی، استایل‌های تم روشن/تیره/چاپ،
+  precache در `sw.js` و کلیدهای انگلیسی صفحه/خطاها/تحلیل‌ها. همهٔ داده‌های
+  مقایسه فقط برای کاربر خودش ذخیره و پس از خروج/ورود حفظ می‌شود.
 - **برنامه غذایی**: افزودن مدل‌های `MealPlanFood`، `MealPlan` و `MealPlanEntry`
   (مایگریشن `tracking.0002`)، سرویس `apps/tracking/meal_plan_service.py`،
   ویوها/URLها/فرم‌ها/ادمین/قالب‌ها و تست‌ها؛ برنامهٔ هفتگی، ماه شمسی، فصلی و
@@ -759,4 +861,5 @@ python manage.py create_admin --username boss --password 'S3cret!'
   به‌روزرسانی `install.sh` و مستندات.
 - **ترجمه‌ها/مستندات**: افزودن کلیدهای انگلیسی برنامهٔ غذایی و داشبورد به
   `translations.py` و به‌روزرسانی مستندات فارسی و انگلیسی و README.
-- **تست‌ها**: مجموعاً ۲۱۵ تست موفق (قبلاً ۲۰۵ تست).
+- **تست‌ها**: مجموعاً ۲۷۷ تست موفق (قبلاً ۲۱۵ تست؛ ۶۲ تست جدید برای بیوریتم،
+  مقایسه، دوزبانه بودن و یکپارچگی داشبورد).

@@ -171,6 +171,70 @@ body {
 }
 .dash-meal .tile-icon { flex: 0 0 auto; width: 36px; height: 36px; font-size: 1.05rem; }
 
+
+/* ---------- بیوریتم ---------- */
+.biorhythm-toggles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .45rem .65rem;
+}
+.biorhythm-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .3rem .65rem;
+    border: 1px solid var(--line);
+    border-radius: 99px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: .8rem;
+    cursor: pointer;
+    user-select: none;
+}
+.biorhythm-toggle:has(input:not(:checked)) { opacity: .55; }
+.biorhythm-toggle input { accent-color: var(--brand); }
+.cycle-dot { width: .65rem; height: .65rem; border-radius: 50%; display: inline-block; }
+.cycle-icon {
+    width: 38px; height: 38px; border-radius: 10px;
+    display: inline-grid; place-items: center; font-size: 1.15rem;
+}
+.biorhythm-value { font-size: 1.75rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.biorhythm-advice { background: var(--tile-soft); color: var(--ink); }
+.biorhythm-minmax { background: var(--tile-soft); border: 1px solid var(--line); }
+.biorhythm-analysis { background: var(--tile-soft); border: 1px solid var(--line); }
+.biorhythm-comparison-item { background: var(--surface); border: 1px solid var(--line); }
+.biorhythm-comparison-item.is-selected { border-color: var(--brand); box-shadow: 0 0 0 2px rgba(13, 148, 136, .15); }
+.biorhythm-edu { background: var(--tile-soft); border: 1px solid var(--line); }
+.biorhythm-state-badge.state-positive,
+.badge-soft.state-positive { background: var(--badge-med-bg); color: var(--badge-med-fg); }
+.biorhythm-state-badge.state-negative,
+.badge-soft.state-negative { background: var(--badge-stress-bg); color: var(--badge-stress-fg); }
+.biorhythm-state-badge.state-critical,
+.badge-soft.state-critical { background: var(--badge-food-bg); color: var(--badge-food-fg); }
+.chart-card .biorhythm-canvas-wrap { position: relative; height: 300px; }
+.chart-card .biorhythm-canvas-wrap canvas { width: 100% !important; height: 300px !important; max-height: none; }
+#comparison-biorhythm-chart { width: 100% !important; height: 300px !important; max-height: none; }
+.biorhythm-comparison-card .chart-card { position: relative; height: 300px; }
+
+@media print {
+    .biorhythm-page .card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+    .biorhythm-cycle-card,
+    .biorhythm-comparison-item,
+    .biorhythm-edu { break-inside: avoid; page-break-inside: avoid; }
+    .biorhythm-chart-card,
+    .biorhythm-overall,
+    .biorhythm-meta { break-inside: avoid; page-break-inside: avoid; }
+    .app-main { max-width: none !important; padding-top: 0 !important; }
+    .biorhythm-page .alert { border: 1px solid #cbd5e1 !important; }
+    .biorhythm-page .chart-card .biorhythm-canvas-wrap,
+    .biorhythm-comparison-card .chart-card { height: 260px !important; }
+    .biorhythm-page canvas {
+        width: 100% !important;
+        height: 260px !important;
+        max-height: 260px !important;
+    }
+}
+
 /* حالت چاپ فایل گزارش */
 @media print {
     .app-header, .app-footer, .no-print { display: none !important; }

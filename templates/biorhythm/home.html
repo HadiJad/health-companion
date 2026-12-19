@@ -1,0 +1,319 @@
+{% extends "base.html" %}
+{% load static i18n_tags %}
+
+{% block title %}بیوریتم | {{ APP_NAME }}{% endblock %}
+
+{% block vendor_page_js %}
+<script src="{% static 'vendor/js/chart.umd.min.js' %}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="biorhythm-page">
+    <div class="d-flex align-items-start justify-content-between mb-3 flex-wrap gap-2">
+        <div>
+            <h1 class="page-title mb-1">🌀 بیوریتم</h1>
+            <p class="page-subtitle mb-0">تحلیل کامل چرخه‌های زیستی بر پایهٔ تاریخ تولد شما — کاملاً آفلاین و محلی</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap no-print">
+            <button type="button" class="btn btn-sm btn-brand" data-biorhythm-print>🖨️ چاپ</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-biorhythm-pdf>📄 خروجی PDF</button>
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'accounts:profile' %}">👤 ویرایش تاریخ تولد</a>
+        </div>
+    </div>
+
+    {% if not report %}
+    <div class="alert alert-warning border-0 shadow-sm biorhythm-alert" role="alert">
+        <div class="fw-bold mb-1">تاریخ تولد شما در پروفایل ثبت نشده است.</div>
+        <p class="mb-2 small">برای مشاهدهٔ نمودار و تحلیل کامل بیوریتم، ابتدا تاریخ تولد خود را در پروفایل وارد و ذخیره کنید. همهٔ محاسبات به‌صورت محلی و بر پایهٔ همان تاریخ انجام می‌شود و هیچ داده‌ای به اینترنت ارسال نمی‌شود.</p>
+        <a class="btn btn-sm btn-brand" href="{% url 'accounts:profile' %}">ثبت تاریخ تولد در پروفایل</a>
+    </div>
+    {% else %}
+    <div class="card border-0 shadow-sm mb-3 biorhythm-meta">
+        <div class="card-body p-3">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+                <div class="d-flex flex-wrap gap-3 align-items-center small">
+                    <div>
+                        <div class="card-form-note">تاریخ تولد شما</div>
+                        <div class="fw-bold">{{ report.birth_date_display }}</div>
+                    </div>
+                    <div>
+                        <div class="card-form-note">تاریخ امروز</div>
+                        <div class="fw-bold">{{ report.target_date_display }}</div>
+                    </div>
+                    <div>
+                        <div class="card-form-note">بازهٔ نمودار</div>
+                        <div class="fw-bold">{{ report.range_display }}</div>
+                    </div>
+                    <div>
+                        <div class="card-form-note">نوع بازه</div>
+                        <div class="fw-bold">{{ report.range_label }}</div>
+                    </div>
+                </div>
+
+                <form method="get" class="row g-2 align-items-end biorhythm-filter-form no-print" aria-label="تنظیم بازه و چرخهٔ نمودار">
+                    <div class="col-12 col-sm-auto">
+                        <label class="form-label small mb-1" for="id_future">{{ "بازهٔ نمودار"|tr }}</label>
+                        <select name="future" id="id_future" class="form-select form-select-sm">
+                            {% for option in range_options %}
+                            <option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% if comparison_report %}
+                    <div class="col-12 col-sm-auto">
+                        <label class="form-label small mb-1" for="id_cycle">{{ "چرخهٔ مقایسه"|tr }}</label>
+                        <select name="cycle" id="id_cycle" class="form-select form-select-sm">
+                            {% for option in cycle_options %}
+                            <option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% else %}
+                    <input type="hidden" name="cycle" value="{{ selected_cycle }}">
+                    {% endif %}
+                    <div class="col-12 col-sm-auto">
+                        <button type="submit" class="btn btn-sm btn-brand">{{ "اعمال"|tr }}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="alert alert-success border-0 shadow-sm biorhythm-overall" role="status">
+        <div class="fw-bold mb-1">📊 تحلیل کلی امروز</div>
+        <div class="small">{{ report.overall.summary }}</div>
+        <div class="small mt-1">{{ report.overall.guidance }}</div>
+        <div class="d-flex flex-wrap gap-2 mt-2 small">
+            <span class="badge badge-soft badge-water">{{ report.overall.strongest_text }}</span>
+            <span class="badge badge-soft badge-exercise">{{ report.overall.weakest_text }}</span>
+            <span class="badge badge-soft badge-food">{{ "میانگین:"|tr }} {{ report.overall.average_value_text }} ({{ report.overall.average_state_label }})</span>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm chart-card biorhythm-chart-card">
+        <div class="card-body p-3">
+            <div class="d-flex align-items-start justify-content-between flex-wrap gap-2 mb-2">
+                <div>
+                    <h2 class="section-title mb-1">📈 نمودار بیوریتم شما</h2>
+                    <p class="page-subtitle mb-0 small">مقادیر از ۱۰۰−٪ تا ۱۰۰+٪؛ خط صفر نقطهٔ گذار چرخه است. برای دیدن یک چرخه، بقیه را خاموش کنید.</p>
+                </div>
+                <div class="d-flex gap-1 flex-wrap no-print" role="group" aria-label="انتخاب سریع چرخه‌ها">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-biorhythm-preset="all">همه</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-biorhythm-preset="primary">فقط چرخه‌های اصلی</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-biorhythm-preset="physical">فقط فیزیکی</button>
+                </div>
+            </div>
+
+            <div class="biorhythm-toggles" role="group" aria-label="روشن یا خاموش کردن چرخه‌ها در نمودار">
+                {% for card in report.cards %}
+                <label class="biorhythm-toggle" for="toggle-{{ card.key }}">
+                    <input type="checkbox" id="toggle-{{ card.key }}" checked data-biorhythm-toggle="{{ card.key }}">
+                    <span class="cycle-dot" style="background: {{ card.color }};"></span>
+                    <span>{{ card.icon }} {{ card.label }}</span>
+                </label>
+                {% endfor %}
+            </div>
+
+            <div class="biorhythm-canvas-wrap mt-2">
+                <canvas id="user-biorhythm-chart" height="300" aria-label="نمودار بیوریتم شما"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-4 mb-2">
+        <h2 class="section-title mb-0">🧭 جزئیات و تحلیل چرخه‌ها</h2>
+        <span class="small text-muted">{{ "امروز:"|tr }} {{ report.target_date_display }}</span>
+    </div>
+
+    <div class="row g-3">
+        {% for card in report.cards %}
+        <div class="col-12 col-md-6 col-xl-4 biorhythm-cycle-card" data-cycle-card="{{ card.key }}">
+            <div class="card border-0 shadow-sm h-100 biorhythm-cycle-card-inner" style="--cycle-color: {{ card.color }};">
+                <div class="card-body p-3 d-flex flex-column">
+                    <div class="d-flex align-items-center justify-content-between gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="cycle-icon" style="background: {{ card.color }}22; color: {{ card.color }};">{{ card.icon }}</span>
+                            <div>
+                                <div class="fw-bold">{{ card.label }}</div>
+                                <div class="small text-muted">{{ card.days_text }}</div>
+                            </div>
+                        </div>
+                        <span class="badge badge-soft biorhythm-state-badge state-{{ card.today.state }}">{{ card.today.state_label }}</span>
+                    </div>
+
+                    <div class="d-flex align-items-end justify-content-between gap-2 mt-3">
+                        <div class="biorhythm-value" style="color: {{ card.color }};">{{ card.today.value_text }}</div>
+                        <div class="small text-muted text-end">
+                            <div>{{ card.today.direction_label }}</div>
+                            <div>{{ card.today.cycle_day_text }}</div>
+                        </div>
+                    </div>
+
+                    <p class="small text-muted mt-2 mb-2">{{ card.description }}</p>
+                    <div class="biorhythm-advice small p-2 rounded mb-2">{{ card.advice }}</div>
+
+                    <div class="row g-2 small mt-auto">
+                        <div class="col-6">
+                            <div class="biorhythm-minmax p-2 rounded h-100">
+                                <div class="card-form-note">کمینهٔ بازه</div>
+                                <div class="fw-bold">{{ card.min.value_text }}</div>
+                                <div class="text-muted">{{ card.min.date_display }}</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="biorhythm-minmax p-2 rounded h-100">
+                                <div class="card-form-note">بیشینهٔ بازه</div>
+                                <div class="fw-bold">{{ card.max.value_text }}</div>
+                                <div class="text-muted">{{ card.max.date_display }}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="small text-muted mt-2">
+                        <span>{{ "روزهای بحرانی در بازه:"|tr }} {{ card.critical_count|localdigits }}</span>
+                        {% if card.next_critical %}
+                        <span class="d-block">{{ "نزدیک‌ترین روز بحرانی:"|tr }} {{ card.next_critical.date_display }} — {{ card.next_critical.direction_label }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- مقایسه با شخص دیگر -->
+    <div class="card border-0 shadow-sm mt-4 biorhythm-comparison-card">
+        <div class="card-body p-3 p-md-4">
+            <h2 class="section-title">🔁 {{ "مقایسه با شخص دیگر"|tr }}</h2>
+            <p class="page-subtitle small mb-3">{{ "تاریخ تولد شخص دیگری را وارد و ذخیره کنید تا در همین سامانه بماند؛ سپس نمودار شما، نمودار او و تفاوت‌ها در یک بازه نمایش داده می‌شود."|tr }}</p>
+
+            {% include 'partials/_form_errors.html' with form=comparison_form %}
+
+            <form method="post" class="row g-3 align-items-end" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="action" value="save_comparison">
+                <input type="hidden" name="future" value="{{ future_days }}">
+                <input type="hidden" name="cycle" value="{{ selected_cycle }}">
+                <div class="col-12 col-md-4">
+                    {% include 'partials/_form_field.html' with field=comparison_form.name %}
+                </div>
+                <div class="col-12 col-md-4">
+                    {% include 'partials/_form_field.html' with field=comparison_form.birth_date %}
+                </div>
+                <div class="col-12 col-md-4 d-flex gap-2 flex-wrap">
+                    <button type="submit" class="btn btn-brand">💾 {{ "ذخیره تاریخ تولد"|tr }}</button>
+                    {% if comparison %}
+                    <button type="submit" class="btn btn-outline-danger" form="comparison-delete-form" onclick="return confirm('{{ "حذف تاریخ تولد شخص مقایسه؟"|tr|escapejs }}');">🗑️ {{ "حذف"|tr }}</button>
+                    {% endif %}
+                </div>
+            </form>
+
+            {% if comparison %}
+            <form id="comparison-delete-form" method="post" class="d-none">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="delete_comparison">
+                <input type="hidden" name="future" value="{{ future_days }}">
+                <input type="hidden" name="cycle" value="{{ selected_cycle }}">
+            </form>
+            <div class="small text-muted mt-2">
+                {{ "شخص مقایسهٔ ذخیره‌شده:"|tr }} <strong>{{ comparison.display_name }}</strong> — {{ "تاریخ تولد:"|tr }} {{ comparison.birth_date|localdate }}
+            </div>
+            {% endif %}
+
+            {% if comparison_report %}
+            <hr class="my-4">
+            <div class="d-flex align-items-start justify-content-between flex-wrap gap-2 mb-3">
+                <div>
+                    <h3 class="section-title h5 mb-1">📊 {{ "نمودار مقایسه"|tr }} — {{ comparison_report.selected.label }}</h3>
+                    <div class="small text-muted">
+                        {{ comparison_report.other_name }} ({{ comparison_report.other_birth_display }}) {{ "در برابر شما"|tr }} ({{ comparison_report.user_birth_display }}) — {{ comparison_report.range_display }}
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 small">
+                    <span class="badge badge-soft badge-water">{{ "شباهت کلی:"|tr }} {{ comparison_report.overall_similarity_text }}</span>
+                    <span class="badge badge-soft badge-med">{{ "هم‌فازی کلی:"|tr }} {{ comparison_report.overall_alignment_text }}</span>
+                    <span class="badge badge-soft badge-exercise">{{ "بزرگ‌ترین تفاوت:"|tr }} {{ comparison_report.biggest.icon }} {{ comparison_report.biggest.label }} ({{ comparison_report.biggest.diff_text }})</span>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-12 col-lg-7">
+                    <div class="chart-card">
+                        <canvas id="comparison-biorhythm-chart" height="300" aria-label="نمودار مقایسهٔ بیوریتم"></canvas>
+                    </div>
+                </div>
+                <div class="col-12 col-lg-5">
+                    <div class="biorhythm-analysis p-3 rounded h-100">
+                        <h4 class="h6 fw-bold mb-2">{{ comparison_report.analysis.title }}</h4>
+                        <p class="small mb-2">{{ comparison_report.analysis.summary }}</p>
+                        <p class="small mb-2">{{ comparison_report.analysis.range }}</p>
+                        <p class="small mb-0 text-muted">{{ comparison_report.analysis.guidance }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <h4 class="section-title h6 mt-4 mb-2">🧩 مقایسهٔ تک‌تک چرخه‌ها</h4>
+            <div class="row g-2">
+                {% for card in comparison_report.cards %}
+                <div class="col-12 col-md-6 col-xl-3">
+                    <div class="biorhythm-comparison-item p-3 rounded h-100{% if card.key == selected_cycle %} is-selected{% endif %}">
+                        <div class="d-flex align-items-center justify-content-between gap-2">
+                            <div class="fw-bold">{{ card.icon }} {{ card.label }}</div>
+                            <span class="badge badge-soft biorhythm-state-badge state-{{ card.user.state }}">{{ card.relation_label }}</span>
+                        </div>
+                        <div class="small mt-2">
+                            <div class="d-flex justify-content-between"><span>{{ "شما"|tr }}</span><strong>{{ card.user.value_text }}</strong></div>
+                            <div class="d-flex justify-content-between"><span>{{ comparison_report.other_name }}</span><strong>{{ card.other.value_text }}</strong></div>
+                            <div class="d-flex justify-content-between border-top pt-1 mt-1"><span>{{ "تفاوت"|tr }}</span><strong>{{ card.diff_text }}</strong></div>
+                        </div>
+                        <div class="small text-muted mt-2">
+                            {{ "شباهت بازه:"|tr }} {{ card.similarity_text }} · {{ "هم‌فازی:"|tr }} {{ card.alignment_text }}
+                        </div>
+                        {% if card.opposite_label %}
+                        <span class="badge badge-soft badge-stress mt-2">{{ card.opposite_label }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% elif comparison and not birth_date %}
+            <div class="alert alert-info border-0 small mt-3 mb-0" role="note">
+                {{ "تاریخ تولد شخص مقایسه ذخیره شده است؛ برای دیدن تحلیل مقایسه‌ای، ابتدا تاریخ تولد خود را در پروفایل ثبت کنید."|tr }}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- راهنمای کامل -->
+    <div class="card border-0 shadow-sm mt-4 biorhythm-education">
+        <div class="card-body p-3 p-md-4">
+            <h2 class="section-title">📚 راهنمای کامل بیوریتم، نحوهٔ خواندن نمودار و نگاه علمی</h2>
+            <div class="row g-3">
+                {% for section in education %}
+                <div class="col-12 col-lg-6">
+                    <div class="biorhythm-edu p-3 rounded h-100">
+                        <h3 class="h6 fw-bold mb-2">{{ section.icon }} {{ section.title }}</h3>
+                        {% for paragraph in section.paragraphs %}
+                        <p class="small text-muted mb-2">{{ paragraph }}</p>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    {% if report %}
+        {{ report.chart|json_script:"user-chart-data" }}
+    {% endif %}
+    {% if comparison_report %}
+        {{ comparison_report.chart|json_script:"comparison-chart-data" }}
+    {% endif %}
+    {{ biorhythm_i18n|json_script:"biorhythm-i18n" }}
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script src="{% static 'js/biorhythm.js' %}" defer></script>
+{% endblock %}

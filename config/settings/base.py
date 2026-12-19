@@ -88,6 +88,7 @@ INSTALLED_APPS = [
     "apps.tracking",
     "apps.dashboard",
     "apps.reports",
+    "apps.biorhythm",
 ]
 
 MIDDLEWARE = [

@@ -17,4 +17,5 @@ urlpatterns = [
     path("", include("apps.dashboard.urls")),
     path("track/", include("apps.tracking.urls")),
     path("reports/", include("apps.reports.urls")),
+    path("biorhythm/", include("apps.biorhythm.urls")),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

@@ -4,8 +4,9 @@
 #
 # Fetches the latest code from:
 #   https://github.com/HadiJad/health-companion
-# (branch: main by default), then updates dependencies, applies migrations,
-# refreshes static files and restarts the service.
+# (branch: main by default), then updates dependencies, applies migrations
+# (including meal-plan and biorhythm comparison tables), refreshes static files
+# (including local biorhythm charts/JS) and restarts the service.
 #
 # User data is never deleted or reset:
 #   .env, db.sqlite3, media/, logs/, run/ and .venv/ are preserved.
@@ -38,7 +39,9 @@ usage() {
 Health Companion updater
 
 Fetches the latest code from GitHub and updates the project in place while
-preserving .env, db.sqlite3, media/, logs/, run/ and .venv/.
+preserving .env, db.sqlite3, media/, logs/, run/ and .venv/. Applies new
+migrations (meal plans, biorhythm comparison), refreshes collected static files
+(including biorhythm JS/CSS) and leaves saved comparison birth dates intact.
 
 Usage:
   bash update.sh [options]

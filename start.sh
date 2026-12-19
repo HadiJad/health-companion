@@ -2,6 +2,9 @@
 # =============================================================================
 # Health Companion - start the gunicorn service (no internet required)
 #
+# The biorhythm charts and comparison data are bundled/served locally, so the
+# full app (including /biorhythm/ and /data.json) runs without any CDN.
+#
 # The script verifies that:
 #   * no stale gunicorn instance still owns APP_PORT (older copies are stopped),
 #   * the new master process actually stays alive,

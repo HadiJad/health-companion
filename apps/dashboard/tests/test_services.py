@@ -221,5 +221,8 @@ class SeriesTests(FreshUserMixin, TestCase):
     def test_dashboard_payload_has_all_charts(self):
         s = services.dashboard_chart_data(self.user)
         self.assertEqual(
-            set(s.keys()), {"weight", "water", "sleep", "exercise", "stress", "meals"})
+            set(s.keys()),
+            {"weight", "water", "sleep", "exercise", "stress", "meals", "biorhythm"},
+        )
+        self.assertFalse(s["biorhythm"]["available"])
         self.assertEqual(len(s["water"]["labels"]), 7)

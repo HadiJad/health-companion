@@ -11,8 +11,9 @@
 
 Health Companion is a **fully offline** web application for tracking personal health
 every day. It covers seven domains: weight, water, food, exercise, sleep,
-medication/supplements, and stress — plus a chart dashboard, a daily "health
-score", and filterable reports with CSV export.
+medication/supplements, and stress — plus a chart dashboard, **biorhythm and
+comparison with another person**, a daily "health score", and filterable reports
+with CSV export.
 
 Highlights:
 
@@ -22,6 +23,14 @@ Highlights:
 - **Smart meal planner**: save favorite foods per breakfast/lunch/dinner and build
   weekly, Jalali-monthly, seasonal or custom-range plans with no repeated dish
   within a week and rotation between weeks.
+- **Advanced biorhythm**: a standalone `/biorhythm/` page with full analysis of
+  primary cycles (physical 23, emotional 28, intellectual 33 days) and secondary
+  cycles (spiritual 53, awareness 48, aesthetic 43, intuitive 38 days), plus the
+  average of the three primary cycles, range min/max and critical days; an
+  interactive chart with per-cycle on/off toggles, default range of one month
+  back through one month ahead (with 2–3-month future views), print/PDF, and
+  comparison with another person (saved birth date/name, overlay chart, difference
+  bars and similarity/alignment/opposite-phase analysis). Fully offline.
 - **Date/time picker** combining a month calendar with an analogue clock dial
   (HandyControl style), matching light/dark themes and using Persian digits in
   Persian mode.
@@ -248,8 +257,12 @@ Additional notes:
   instance is probably still bound to the port. `./stop.sh` now removes it;
   run `./restart.sh` again.
 - If models changed, `update.sh` runs `migrate` automatically (this applies
-  migration `0002_mealplan_mealplanfood_mealplanentry_and_more` for meal plans).
-  Manual command: `.venv/bin/python manage.py migrate`.
+  migration `0002_mealplan_mealplanfood_mealplanentry_and_more` for meal plans
+  and `biorhythm.0001_initial` for biorhythm comparisons). Manual command:
+  `.venv/bin/python manage.py migrate`.
+- Updates also refresh new static assets such as `static/js/biorhythm.js` and the
+  biorhythm styles via `collectstatic`; saved comparison birth dates in the
+  database are preserved.
 - To use automatic language selection, keep `GEO_LANGUAGE_ENABLED=1` in `.env`
   (or set it to `0` to disable) and run `./restart.sh`. This feature needs no
   package or online service.
@@ -276,7 +289,8 @@ health/
 ├── apps/
 │   ├── accounts/     # login/logout, password, profile, admin creation
 │   ├── tracking/     # 13 data models + CRUD + forms + meal planner + seed_demo
-│   ├── dashboard/    # summary/score services, today's meal-plan card, JSON, sw.js
+│   ├── dashboard/    # summary/score services, today's meal-plan card, biorhythm card, JSON, sw.js
+│   ├── biorhythm/    # comparison model/form/view/service/admin + biorhythm tests
 │   ├── reports/      # filters, report columns, CSV/HTML/HTMX
 │   ├── localization/ # bilingual layer (translations, dates, digits, middleware, geo.py + Iran IP data)
 │   ├── jalali_utils.py       # Jalali convert/parse/format
@@ -293,6 +307,11 @@ New meal-plan paths: `apps/tracking/meal_plan_service.py` (generation logic),
 `apps/tracking/meal_plan_views.py` (views), templates
 `templates/tracking/meal_plan_home.html` and `meal_plan_detail.html`, and migration
 `apps/tracking/migrations/0002_mealplan_mealplanfood_mealplanentry_and_more.py`.
+Biorhythm paths: `apps/biorhythm/services.py` (calculations, analysis, comparison
+and dashboard data), `apps/biorhythm/models.py` (`BiorhythmComparison`),
+`apps/biorhythm/forms.py`, `apps/biorhythm/views.py`,
+`apps/biorhythm/migrations/0001_initial.py`, `templates/biorhythm/home.html`,
+`static/js/biorhythm.js` and tests under `apps/biorhythm/tests/`.
 The offline geo data lives in `apps/localization/data/iran_ip_ranges.txt`.
 
 ---
@@ -301,7 +320,9 @@ The offline geo data lives in `apps/localization/data/iran_ip_ranges.txt`.
 
 ### `base.py`
 - `BASE_DIR`, `.env` loading via `django-environ`.
-- `INSTALLED_APPS`: Django apps + `django_filters` + the four project apps.
+- `INSTALLED_APPS`: Django apps + `django_filters` + five project apps
+  (`accounts`, `tracking`, `dashboard`, `reports`, `biorhythm`); the
+  `apps.localization` layer is loaded via middleware and context processors.
 - `MIDDLEWARE`: order matters — `SessionMiddleware`, then
   `apps.localization.geo.GeoLanguageMiddleware` (automatic language from IP country
   when no manual choice exists), then `LocaleMiddleware`, then
@@ -341,7 +362,9 @@ The offline geo data lives in `apps/localization/data/iran_ip_ranges.txt`.
 
 ## 6) Data models (`apps/tracking/models.py`)
 
-All models inherit `TimeStampedModel` (`created_at`, `updated_at`).
+All health-domain models in `apps/tracking/models.py` inherit `TimeStampedModel`
+(`created_at`, `updated_at`). The biorhythm comparison model lives in
+`apps/biorhythm/models.py` with its own `TimeStampedModel` base.
 
 | Model | Key fields | Notes |
 |---|---|---|
@@ -358,6 +381,7 @@ All models inherit `TimeStampedModel` (`created_at`, `updated_at`).
 | `MealPlan` | `user`, `title`, `period_type` (weekly/monthly/seasonal/custom), `start_date`, `end_date` | computed `day_count`; index on `(user, start_date)` |
 | `MealPlanEntry` | `plan`, `date`, `meal_type`, `food` (`SET_NULL`), `food_name` (snapshot) | unique on `(plan, date, meal_type)`; `display_name` uses current or snapshot name |
 | `StressLog` | `level` (1–10), `note`, `logged_at` | — |
+| `BiorhythmComparison` | `user` (OneToOne, `related_name="biorhythm_comparison"`), `name` (optional, up to 120 chars), `birth_date` | saved comparison person's birth date/name per user; removed with the user; biorhythm values are never stored |
 
 **Important rule**: computed values (age, BMI, calories, durations) are never
 stored; they are `@property`. Dates are always stored as **Gregorian/UTC-aware**
@@ -366,7 +390,9 @@ and converted to Jalali only for display.
 ### Per-user data isolation
 Every view scopes its queryset to `request.user`; accessing another user's
 record returns `404` (covered by tests in `apps/tracking/tests/`). The same rule
-applies to meal-plan foods, plans, detail views and deletion.
+applies to meal-plan foods, plans, detail views and deletion. The biorhythm page
+also reads, saves and deletes `BiorhythmComparison` rows only with
+`user=request.user` (isolation is tested in `apps/biorhythm/tests/test_views.py`).
 
 ### Meal planner (service and algorithm)
 The generation logic lives in `apps/tracking/meal_plan_service.py`:
@@ -408,6 +434,56 @@ The generation logic lives in `apps/tracking/meal_plan_service.py`:
 - Admin: `MealPlanFoodAdmin`, `MealPlanAdmin` and `MealPlanEntryAdmin` are
   registered with localized/Jalali date display.
 
+### Biorhythm and comparison (service, model, views)
+The complete logic lives in `apps/biorhythm/services.py`, and computed values are
+never stored in the database:
+
+- **Cycles**: primary physical (23 days), emotional (28) and intellectual (33);
+  secondary spiritual (53), awareness (48), aesthetic (43) and intuitive (38);
+  plus the `average` key, the instantaneous mean of the three primary cycles.
+- **Formula**: for each target date, `days_since_birth = (target − birth_date).days`
+  and the value is `sin(2π × days_since_birth / cycle_days) × 100` (average is the
+  mean of the three primary values). Values are rounded and formatted in the
+  100−% to +100% range.
+- **Per-cycle analysis**: `cycle_day_info` computes cycle day, raw/rounded value,
+  state (`positive`/`negative`/`critical`), wave direction
+  (`ascending`/`descending`) and critical day (zero crossing);
+  `present_cycle_info` adds localized display, percent text and state/direction
+  labels. `user_biorhythm_report` builds each cycle card, range min/max, critical
+  count and next critical day, overall analysis (average, strongest/weakest primary
+  cycle) and the chart series for all cycles.
+- **Range**: `PAST_DAYS=30` and `ALLOWED_FUTURE_DAYS=(30, 60, 90)`; default
+  `DEFAULT_FUTURE_DAYS=30`. The default chart spans 61 days (30 days back through
+  30 days ahead), and `future=60`/`future=90` produce 91/121 days. Invalid values
+  fall back to 30 via `parse_future_days`.
+- **Comparison**: `compare_biorhythms` computes both people's values today;
+  `diff = user_today − other_today`, range similarity from mean absolute
+  difference (`100 − half the mean absolute difference`), and `phase_alignment`
+  from the phase difference `(cos(Δt) + 1) / 2 × 100`. Each cycle card includes the
+  difference, relation (`very_close`/`close`/`noticeable`/`large`/`opposite`),
+  opposite-phase flag (opposite signs today) and comparison guidance. The
+  comparison chart overlays two lines (you and the other person) with difference
+  bars on dual axes (`y` for percentages, `y1` for differences).
+- **Form and saving**: `ComparisonPersonForm` uses `JalaliDateField`; in Persian
+  it accepts Jalali dates (including Persian digits), in English Gregorian dates
+  (`YYYY-MM-DD`). Name is optional, and a future birth date is rejected with a
+  bilingual error. `BiorhythmHomeView` (login required) handles POST actions
+  `save_comparison` (creates/updates the single record for that user) and
+  `delete_comparison`, preserving `future`/`cycle` query parameters on redirect.
+- **Page and charts**: `templates/biorhythm/home.html` renders cards for all
+  cycles, per-cycle show/hide checkboxes with "all / primary only / physical
+  only" presets, the comparison form/section, the full guide and FAQ.
+  `static/js/biorhythm.js` drives the local Chart.js user chart, stores hidden
+  cycles in `localStorage`, renders the comparison chart, auto-submits the filter
+  form on select change, recolours charts for light/dark theme and binds
+  print/PDF buttons (`window.print()`). All assets are local with no CDN.
+- **Dashboard**: `dashboard_biorhythm_data(user)` returns three primary cycles over
+  ±30 days or a "save your birth date" message; the `biorhythm` key is included in
+  `/data.json` and the `DashboardHomeView` context, and
+  `templates/dashboard/home.html` renders it with Chart.js.
+- **Admin**: `BiorhythmComparisonAdmin` in `apps/biorhythm/admin.py` provides
+  localized/Jalali date display.
+
 ---
 
 ## 7) URLs
@@ -431,6 +507,7 @@ The generation logic lives in `apps/tracking/meal_plan_service.py`:
 | `/track/meal-plan/` | `tracking:meal_plan` | meal-plan home: food lists, build plan, saved plans |
 | `/track/meal-plan/<pk>/` | `tracking:meal_plan_detail` | meal-plan table (owner only) |
 | `/track/meal-plan/<pk>/delete/` | `tracking:meal_plan_delete` | delete a meal plan (owner only) |
+| `/biorhythm/` | `biorhythm:home` | standalone biorhythm page: cycle analysis, chart, print/PDF and comparison with another person; optional `future=30\|60\|90` and `cycle=<key>` parameters |
 | `/i18n/setlang/` | `set_language` | Django language switch |
 | `/admin/` | — | Django admin |
 
@@ -578,9 +655,12 @@ The initial value (without JS) comes from `context_processors.app_globals`.
     latest saved plan, plus today's breakfast/lunch/dinner and `has_active` /
     `has_plan` flags.
   - Labels/units use `tr()` and numbers use `local_number()`.
-- `apps/dashboard/views.py`: `DashboardHomeView` (adds `meal_plan` to context),
-  `ChartDataView` (`/data.json`), `OfflineView`, `service_worker`.
-- `templates/dashboard/home.html`: cards + 6 Chart.js charts + a "Today's meal
+- `apps/dashboard/views.py`: `DashboardHomeView` (adds `meal_plan` and
+  `biorhythm` to context), `ChartDataView` (`/data.json`, where
+  `dashboard_chart_data` adds the `biorhythm` key), `OfflineView`, `service_worker`.
+- `templates/dashboard/home.html`: cards + 6 health-domain Chart.js charts + a
+  biorhythm chart card (three primary cycles over ±30 days, "full analysis and
+  comparison" link, and guidance when no birth date is saved) + a "Today's meal
   plan" card with three states: today's meals from the active plan, latest plan
   with a "No plan covers today" note when no plan is active, and an empty state
   with a "Build meal plan" button. "View plan" and "All plans" buttons link to the
@@ -644,8 +724,10 @@ font/theme, and `apps/jalali_admin.py` adds the Jalali date widget.
 ## 13) Offline and PWA
 
 - `static/manifest.json` + `static/sw.js` (served at `/sw.js` for full scope).
-- The Service Worker precaches the app shell (CSS/JS/fonts/vendors); pages are
-  network-first with a cached fallback and `/offline/` for no-network mode.
+- The Service Worker precaches the app shell (CSS/JS/fonts/vendors, including
+  `static/js/biorhythm.js`); pages are network-first with a cached fallback and
+  `/offline/` for no-network mode. The cache is versioned through `CACHE_VERSION`
+  in `static/sw.js`.
 - No external (CDN) URLs in templates/JS/CSS; only vendor license headers.
 - Offline install: all wheels are in `wheels/`, all assets in `static/vendor/`.
 
@@ -660,14 +742,19 @@ Open the page in a browser → browser menu → "Add to Home screen".
 .venv/bin/python manage.py test
 ```
 
-Coverage (**215 tests** in total): model calculations, data isolation, CRUD and
+Coverage (**277 tests** in total): model calculations, data isolation, CRUD and
 food formset, meal planner (26 tests: Jalali week/month/season boundaries, no
 repeated food within a week, rotation and week boundaries, shortage warnings,
 snapshot after food deletion, forms, views, owner isolation and theme-safe delete
-page), dashboard and score services, today's meal-plan dashboard card (active plan,
-latest-plan fallback, per-user isolation), JSON, report filters/CSV/HTMX/pagination,
-authentication, Jalali round-trip conversion, bilingual behavior and sign-up
-removal, automatic language selection from IP, and the `create_admin` command.
+page), **biorhythm (62 tests: formulas and cycle lengths, average of the three
+primary cycles, 30/60/90-day ranges and fallbacks, min/max and critical days,
+comparison/similarity/alignment/opposite phase, comparison model and form,
+save/update/delete and persistence across logout/login, per-user isolation,
+bilingual page/errors and dashboard card)**, dashboard and score services, today's
+meal-plan dashboard card (active plan, latest-plan fallback, per-user isolation),
+JSON, report filters/CSV/HTMX/pagination, authentication, Jalali round-trip
+conversion, bilingual behavior and sign-up removal, automatic language selection
+from IP, and the `create_admin` command.
 
 Run only the bilingual tests:
 
@@ -679,6 +766,12 @@ Run only the meal-plan tests:
 
 ```bash
 .venv/bin/python manage.py test apps.tracking.tests.test_meal_plan
+```
+
+Run only the biorhythm, comparison and dashboard-integration tests:
+
+```bash
+.venv/bin/python manage.py test apps.biorhythm
 ```
 
 ---
@@ -694,6 +787,8 @@ Run only the meal-plan tests:
 | add a report | `apps/reports/registry.py` (register in `REPORTS`) |
 | change health-score goals/weights | `apps/dashboard/services.py` (`WEIGHT_*`) |
 | change meal-plan rules | `apps/tracking/meal_plan_service.py` (`MIN_FOODS_PER_MEAL`, `MIN_UNIQUE_FOODS`, `MAX_PLAN_DAYS`, assignment algorithm) |
+| change biorhythm cycle lengths/range | `apps/biorhythm/services.py` (`CYCLE_DEFINITIONS`, `PAST_DAYS`, `ALLOWED_FUTURE_DAYS`, `DEFAULT_FUTURE_DAYS`); guide text uses `tr()` and `EN` keys |
+| change biorhythm chart UI/interaction | `static/js/biorhythm.js` and the biorhythm section of `static/css/app.css` (no CDN) |
 | update the Iranian IP range list | `apps/localization/data/iran_ip_ranges.txt` (one CIDR per line; IPv4 and IPv6) |
 | disable/enable automatic language selection | `.env` → `GEO_LANGUAGE_ENABLED=0` or `1` |
 | update the whole project from GitHub | `./update.sh` (backup in `backups/`, no data deleted) |
@@ -732,6 +827,9 @@ After changing static files in production:
 | language won't change | clear the `django_language` cookie and select again |
 | automatic language does not match the IP country | check `GEO_LANGUAGE_ENABLED=1`; behind a proxy/CDN send `CF-IPCountry` or `X-Forwarded-For`/`X-Real-IP` correctly; private/local IPs default to Persian |
 | meal plan repeats a food | each meal needs at least 7 distinct foods and 21 distinct foods in total; read the warnings above the form |
+| biorhythm page says no birth date | save your birth date under Profile; all calculations use `Profile.birth_date` |
+| comparison birth date will not save | enter a Jalali date in Persian (e.g. `۱۳۷۰/۰۱/۰۱`) or Gregorian `YYYY-MM-DD` in English; future dates are rejected |
+| biorhythm/comparison chart is missing | run `./restart.sh` so `static/js/biorhythm.js` and styles are collected, then refresh the PWA cache once |
 | `update.sh` fails to fetch from GitHub | check internet access to `github.com`, then run `./update.sh` again; data and `backups/` are untouched |
 | `admin` can't log in | `python manage.py create_admin --reset` |
 
@@ -750,6 +848,15 @@ After changing static files in production:
 
 ## 18) Recent changes (Changelog)
 
+- **Advanced biorhythm**: added the `apps.biorhythm` app with the
+  `BiorhythmComparison` model and `0001_initial` migration, bilingual form,
+  primary/secondary/average cycle analysis service, range min/max and critical
+  days, comparison and difference chart, `BiorhythmHomeView` and standalone
+  `/biorhythm/` page with print/PDF; added the biorhythm chart card to the
+  dashboard and the `biorhythm` key to `/data.json`; added local
+  `static/js/biorhythm.js`, light/dark/print styles, `sw.js` precache and English
+  keys for the page/errors/analyses. Comparison data is scoped to each user and
+  persists across logout/login.
 - **Meal planner**: added `MealPlanFood`, `MealPlan` and `MealPlanEntry` models
   (migration `tracking.0002`), `apps/tracking/meal_plan_service.py`, views/URLs/
   forms/admin/templates and tests; weekly, Jalali-monthly, seasonal and custom
@@ -772,4 +879,5 @@ After changing static files in production:
   updated `install.sh` and documentation.
 - **Translations/docs**: added English translation keys for meal-plan and dashboard
   strings in `translations.py` and updated Persian/English docs and README.
-- **Tests**: 215 tests pass in total (previously 205).
+- **Tests**: 277 tests pass in total (previously 215; 62 new tests cover
+  biorhythm, comparison, bilingual behavior and dashboard integration).

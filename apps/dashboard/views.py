@@ -11,6 +11,7 @@ from django.utils import timezone
 from django.views import View
 from django.views.generic import TemplateView
 
+from apps.biorhythm.services import dashboard_biorhythm_data
 from apps.localization.dates import is_english, local_date
 
 from .services import dashboard_chart_data, health_score, today_meal_plan, today_summary
@@ -40,6 +41,7 @@ class DashboardHomeView(LoginRequiredMixin, TemplateView):
         ctx["today_jalali"] = local_date(timezone.localtime())
         ctx["greeting_name"] = user.get_full_name() or user.username
         ctx["meal_plan"] = today_meal_plan(user, summary["day"])
+        ctx["biorhythm"] = dashboard_biorhythm_data(user)
         return ctx
 
 

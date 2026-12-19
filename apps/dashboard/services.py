@@ -17,6 +17,7 @@ from django.db.models import Avg, DecimalField, DurationField, ExpressionWrapper
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 
+from apps.biorhythm.services import dashboard_biorhythm_data
 from apps.localization.dates import local_short_date
 from apps.localization.formatting import local_digits, local_number
 from apps.localization.translations import tr
@@ -387,4 +388,5 @@ def dashboard_chart_data(user) -> dict:
         "exercise": exercise_series(user, days=7),
         "stress": stress_series(user, days=7),
         "meals": meals_series(user),
+        "biorhythm": dashboard_biorhythm_data(user),
     }

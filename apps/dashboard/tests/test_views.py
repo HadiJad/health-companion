@@ -119,8 +119,9 @@ class DashboardViewTests(TestCase):
         payload = r.json()
         self.assertEqual(
             set(payload.keys()),
-            {"weight", "water", "sleep", "exercise", "stress", "meals"},
+            {"weight", "water", "sleep", "exercise", "stress", "meals", "biorhythm"},
         )
+        self.assertFalse(payload["biorhythm"]["available"])
         self.assertEqual(len(payload["water"]["labels"]), 7)
 
     def test_data_json_is_per_user(self):
