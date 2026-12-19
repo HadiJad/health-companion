@@ -74,3 +74,52 @@ window.removeFormRow = function (button) {
         row.remove();
     }
 };
+
+/** دکمهٔ شناور بالا/پایین صفحه (نمایش در صفحات قابل اسکرول) */
+document.addEventListener('DOMContentLoaded', function () {
+    var fab = document.querySelector('[data-scroll-fab]');
+    if (!fab) return;
+    var topBtn = fab.querySelector('[data-scroll-top]');
+    var bottomBtn = fab.querySelector('[data-scroll-bottom]');
+    var ticking = false;
+
+    function docHeight() {
+        return Math.max(
+            document.documentElement.scrollHeight,
+            document.body ? document.body.scrollHeight : 0
+        );
+    }
+
+    function update() {
+        var scrollTop = window.pageYOffset || document.documentElement.scrollTop || 0;
+        var viewport = window.innerHeight || document.documentElement.clientHeight || 0;
+        var maxScroll = Math.max(0, docHeight() - viewport);
+        var scrollable = maxScroll > 80;
+        fab.hidden = !scrollable;
+        if (topBtn) topBtn.disabled = scrollTop <= 1;
+        if (bottomBtn) bottomBtn.disabled = scrollTop >= maxScroll - 1;
+    }
+
+    function scheduleUpdate() {
+        if (ticking) return;
+        ticking = true;
+        window.requestAnimationFrame(function () {
+            ticking = false;
+            update();
+        });
+    }
+
+    if (topBtn) {
+        topBtn.addEventListener('click', function () {
+            window.scrollTo({top: 0, behavior: 'smooth'});
+        });
+    }
+    if (bottomBtn) {
+        bottomBtn.addEventListener('click', function () {
+            window.scrollTo({top: docHeight(), behavior: 'smooth'});
+        });
+    }
+    window.addEventListener('scroll', scheduleUpdate, {passive: true});
+    window.addEventListener('resize', scheduleUpdate);
+    update();
+});

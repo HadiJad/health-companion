@@ -69,12 +69,23 @@ bash install.sh
 3. Creates `.env` from `.env.example`, generates a random `DJANGO_SECRET_KEY`,
    and guarantees `DJANGO_ALLOWED_HOSTS=*` so a LAN or VPS install never fails
    with `Bad Request (400)`.
-4. Runs `migrate` and `collectstatic` (all assets are local).
-5. Creates the default administrator `admin` with password `admin+123`.
-6. Makes `start.sh` / `stop.sh` / `restart.sh` / `update.sh` / `uninstall.sh` executable.
+4. Normalizes a loopback `APP_HOST` (`127.0.0.1`, `localhost`, `::1`) in `.env`
+   to `0.0.0.0` so the server address is reachable (not only `127.0.0.1`), and
+   tries to open `APP_PORT` in an active `ufw`/`firewalld` firewall.
+5. Stops any stale gunicorn instance holding the port, runs `migrate` and
+   `collectstatic` (all assets are local), and checks the configuration.
+6. Creates the default administrator `admin` with password `admin+123`.
+7. Makes `start.sh` / `stop.sh` / `restart.sh` / `update.sh` / `uninstall.sh`
+   executable and starts the service (unless `--no-start` is given).
 
-When it finishes, the installer prints the local URL, the LAN/VPS IP, the port,
-and the administrator username/password.
+When it finishes, the installer/service prints the local, LAN and VPS URLs, the
+bind address, the port, and the administrator username/password.
+
+To install without starting the service:
+
+```bash
+bash install.sh --no-start
+```
 
 Customize the administrator:
 
@@ -112,6 +123,9 @@ ADMIN_USERNAME=admin ADMIN_PASSWORD='admin+123' bash install.sh
 - If the port is held by an unrelated program, the scripts stop with a clear
   error instead of killing it; change `APP_PORT` in `.env` or free the port.
 
+- `start.sh`, `restart.sh` and `install.sh` normalize a loopback `APP_HOST`
+  (`127.0.0.1`, `localhost`, `::1`) in `.env` to `0.0.0.0` before launching
+  gunicorn, so older `.env` files cannot limit access to `127.0.0.1` only.
 - Default URL: `http://127.0.0.1:8001/` (binds `0.0.0.0:8001`).
 - After starting, `start.sh` prints the LAN/VPS IP, the port, and admin credentials.
 - PID: `run/gunicorn.pid` — logs: `logs/access.log`, `logs/error.log`.
@@ -157,15 +171,18 @@ all data is deleted permanently.
 
 ### 3.6 Running on a LAN and on a VPS
 
-The project already binds to `0.0.0.0`; you only need to open the port in the
-firewall:
+`install.sh` already detects `APP_HOST=0.0.0.0`, normalizes older loopback
+values, tries to allow the port in `ufw`/`firewalld`, and starts the service.
+If the server address still does not open, open the port in the firewall (and
+in the VPS security group / port forwarding):
 
 ```bash
 bash install.sh
-./start.sh
 
 # If a firewall is enabled (Ubuntu/Debian):
 sudo ufw allow 8001/tcp
+# firewalld:
+sudo firewall-cmd --permanent --add-port=8001/tcp && sudo firewall-cmd --reload
 ```
 
 Then open it from another device on the LAN:
@@ -180,9 +197,10 @@ or from the internet on a VPS:
 http://<SERVER-PUBLIC-IP>:8001/
 ```
 
-Both `install.sh` and `start.sh` detect the LAN and public IP addresses and
-print them together with the port, the `admin` user and the `admin+123`
-password.
+`install.sh`, `start.sh` and `deployment/install_systemd.sh` detect the LAN and
+public IP addresses and print them together with the bind address, port, the
+`admin` user and the `admin+123` password. If the bind address shows
+`127.0.0.1`, set `APP_HOST=0.0.0.0` in `.env` and run `./restart.sh`.
 
 **Fixing `Bad Request (400)`**: this error means the requested host is not in
 `DJANGO_ALLOWED_HOSTS`. The default is `*`, so `.env` should keep that value:
@@ -195,7 +213,9 @@ grep '^DJANGO_ALLOWED_HOSTS=' .env
 
 For tighter security you can replace `*` with an explicit list of domains/IPs;
 the server's own LAN addresses are added automatically. When using systemd,
-`deployment/install_systemd.sh` forwards the value from `.env` to the service.
+`deployment/install_systemd.sh` normalizes `APP_HOST`/`PORT` and forwards
+`DJANGO_ALLOWED_HOSTS` from `.env` to the service (binding gunicorn to
+`0.0.0.0`).
 
 ### 3.7 Updating an existing installation
 
@@ -665,8 +685,18 @@ The initial value (without JS) comes from `context_processors.app_globals`.
   with a "No plan covers today" note when no plan is active, and an empty state
   with a "Build meal plan" button. "View plan" and "All plans" buttons link to the
   meal-plan pages. JS labels are translated with `{{ "…"|tr|escapejs }}`.
-- Dashboard quick buttons (log food, log exercise, meal plan, log water) all use
-  `btn-brand` for a consistent theme look.
+- Dashboard quick actions (💧 Log water, 🍲 Log food, 🏃 Log exercise,
+  💊 Log medication, 🍽️ Meal plan) and the "🗂️ All plans" link all use the
+  unified borderless `btn-brand` style; the medication card button uses the same
+  style. Destructive delete actions remain distinct via `.btn-outline-danger`.
+- Unified UI/UX: every page action button uses the borderless emoji-plus-label
+  `.btn-brand` style (including the print controls and preset buttons on
+  `/biorhythm/`, the "ثبت‌های غذا" control on `/track/meal-plan/`, and the PDF/edit
+  birth-date buttons). The top main menu is **sticky** (`.app-header`) while
+  scrolling anywhere in the app, and a **floating ↑/↓ control** (`.scroll-fab`)
+  in `templates/base.html` with behavior in `static/js/app.js` scrolls to the top
+  or bottom with one click; it is hidden on short pages and in print. All assets
+  are local (no CDN).
 - The delete confirmation page (`templates/tracking/object_delete.html`) uses a
   `.confirm-box` styled with theme CSS variables (`--tile-soft`, `--ink`,
   `--line`), fixing the unreadable light `bg-light` box in dark mode.
@@ -848,6 +878,24 @@ After changing static files in production:
 
 ## 18) Recent changes (Changelog)
 
+- **Unified UI/UX and controls**: defined the previously missing `.btn-brand`
+  style in `static/css/app.css` (borderless, theme-aware emoji/label buttons) and
+  aligned all page actions with the dashboard "Log water" look — including
+  `/track/meal-plan/` ("ثبت‌های غذا"), `/track/meal-plan/<id>/` print, `/biorhythm/`
+  print/PDF/edit-birth-date and preset buttons, reports, profiles, forms and list
+  actions. Added the 💊 Log medication quick action and the 🗂️ All plans icon to
+  the dashboard, made the top header sticky, and added a local floating ↑/↓ scroll
+  control (`.scroll-fab`, `static/js/app.js`, hidden in print) with Persian/English
+  labels. Updated `static/sw.js` cache version and translations.
+- **Server-address access fix**: `deployment/service_utils.sh` gained
+  `hc_env_value`, `hc_set_env_value`, `hc_normalize_app_host` and
+  `hc_open_firewall_port`; `install.sh` (with `--no-start` support) and
+  `deployment/install_systemd.sh` normalize a loopback `APP_HOST` to `0.0.0.0`,
+  try to open `APP_PORT` in `ufw`/`firewalld`, and `install.sh` now starts the
+  service at the end. `start.sh`, `update.sh` and `restart.sh` also normalize
+  `APP_HOST`; `deployment/access_info.sh` prints the bind address and firewall/
+  allowed-hosts guidance. `README.md` was rewritten in English and all scripts/
+  docs updated consistently.
 - **Advanced biorhythm**: added the `apps.biorhythm` app with the
   `BiorhythmComparison` model and `0001_initial` migration, bilingual form,
   primary/secondary/average cycle analysis service, range min/max and critical

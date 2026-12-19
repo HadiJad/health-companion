@@ -4,6 +4,7 @@
 #
 # The biorhythm charts and comparison data are bundled/served locally, so the
 # full app (including /biorhythm/ and /data.json) runs without any CDN.
+# A loopback APP_HOST in .env is normalized to 0.0.0.0 before gunicorn starts.
 #
 # The script verifies that:
 #   * no stale gunicorn instance still owns APP_PORT (older copies are stopped),
@@ -29,6 +30,13 @@ fi
 if [ ! -x ".venv/bin/gunicorn" ]; then
     echo "[error] Virtual environment or gunicorn not found. Run: bash install.sh" >&2
     exit 1
+fi
+
+# Older .env files may still contain a loopback APP_HOST (127.0.0.1/localhost),
+# which makes the site reachable only locally. Normalize before loading .env so
+# the server address works after start/restart/update.
+if declare -F hc_normalize_app_host >/dev/null 2>&1; then
+    hc_normalize_app_host "$SCRIPT_DIR/.env"
 fi
 
 # Load environment variables (port, host, database, ...)

@@ -1,93 +1,119 @@
-# سلامت یار (Health Companion) 🫀 — health-companion
+# Health Companion 🫀 — health-companion
 
-ردیاب جامع شخصی سلامت، **کاملاً آفلاین** و **دو‌زبانه (فارسی/انگلیسی)**.
-ثبت روزانهٔ وزن، آب، غذا، ورزش، خواب، دارو/مکمل و استرس — همراه برنامهٔ غذایی
-هوشمند، **بیوریتم و مقایسهٔ آن با شخص دیگر**، داشبورد نموداری، «نمرهٔ سلامت» و
-گزارش‌های فیلترشدنی با خروجی CSV.
+A comprehensive **fully offline**, **bilingual (Persian/English)** personal health
+tracker. Log daily weight, water, food, exercise, sleep, medication/supplements and
+stress — plus a smart meal planner, **biorhythm and comparison with another person**,
+a chart dashboard, a daily **health score**, and filterable reports with CSV export.
 
-> **مستندات کامل**: [فارسی](docs/fa.md) · [English](docs/en.md)
-
----
-
-## امکانات
-
-- **دو‌زبانهٔ واقعی**: فارسی (RTL، تقویم شمسی) و انگلیسی (LTR، تقویم میلادی)
-  با تغییر کل رابط، اعداد و تاریخ‌ها از یک منوی 🌐.
-- **انتخاب خودکار زبان بر اساس کشور IP**: IP ایران → فارسی، IP غیرایران →
-  انگلیسی؛ کاملاً آفلاین (هدر CDN یا فهرست محلی بازه‌های IP ایران) و با حفظ
-  انتخاب دستی کاربر از منوی 🌐. قابل غیرفعال‌سازی با `GEO_LANGUAGE_ENABLED=0`.
-- **انتخاب‌گر تاریخ/ساعت** با تقویم ماه و صفحهٔ ساعتِ عقربه‌ای (سبک HandyControl)،
-  هماهنگ با تم روشن/تیره و با ارقام فارسی در حالت فارسی.
-- **ساعت و تاریخ زنده** در سربرگ همهٔ صفحات.
-- **بدون ثبت‌نام عمومی** — حساب‌ها فقط توسط مدیر ساخته می‌شوند.
-- **۷ حوزهٔ ثبت** + کتابخانهٔ مواد غذایی + فرم‌ست غذا.
-- **برنامه غذایی هوشمند**: ثبت غذاهای دلخواه به تفکیک صبحانه/ناهار/شام و ساخت
-  برنامهٔ هفتگی، ماهانه (شمسی)، فصلی یا بازهٔ دلخواه؛ بدون تکرار غذا در طول هفته،
-  چرخش تنوع بین هفته‌ها و هشدار در صورت کمبود غذا (حداقل ۷ غذا برای هر وعده و ۲۱
-  غذای مجزا در مجموع). کارت «برنامه غذایی امروز» در داشبورد وعده‌های امروز را
-  نشان می‌دهد.
-- **بیوریتم پیشرفته**: صفحهٔ مستقل `/biorhythm/` با تحلیل کامل چرخه‌های اصلی
-  (فیزیکی ۲۳، عاطفی ۲۸، ذهنی ۳۳ روز) و فرعی (معنوی ۵۳، آگاهی ۴۸،
-  زیبایی‌شناسی ۴۳، شهودی ۳۸ روز) به‌همراه میانگین سه چرخهٔ اصلی، کمینه/بیشینه و
-  روزهای بحرانی؛ نمودار تعاملی با روشن/خاموش کردن هر چرخه، بازهٔ پیش‌فرض یک ماه
-  گذشته تا یک ماه آینده (و نمای ۲ تا ۳ ماه آینده)، چاپ و خروجی PDF؛ مقایسه با
-  شخص دیگر با ذخیرهٔ تاریخ تولد و نام، نمودار دو نفره، میله‌های تفاوت و تحلیل
-  شباهت/هم‌فازی/فاز مخالف. کاملاً آفلاین و بدون CDN.
-- **داشبورد** با ۶ نمودار Chart.js + کارت نمودار بیوریتم (سه چرخهٔ اصلی)، حلقهٔ
-  نمرهٔ سلامت ۰–۱۰۰ و کارت برنامهٔ غذایی امروز؛ دکمه‌های سریع یکدست با تم و
-  صفحهٔ تأیید حذف سازگار با حالت تیره.
-- **گزارش‌ها** با فیلتر HTMX (بدون رفرش)، صفحه‌بندی و CSV سازگار با اکسل.
-- **PWA آفلاین**: نصب روی موبایل/دسکتاپ و باز شدن بدون شبکه.
-- **نصب آفلاین**: همهٔ بسته‌ها در `wheels/` و همهٔ assetها در `static/vendor/`.
+> **Full documentation**: [English](docs/en.md) · [Persian](docs/fa.md)
 
 ---
 
-## نصب سریع (آفلاین)
+## Features
 
-پیش‌نیاز: Python 3.11+ و ماژول `venv` (روی Debian/Ubuntu: `python3-venv`).
+- **True bilingual UI**: Persian (RTL, Jalali calendar) and English (LTR, Gregorian
+  calendar) with a 🌐 language menu that switches the whole interface, numbers and
+  dates.
+- **Automatic language selection from IP country**: Iranian IP → Persian,
+  non-Iranian IP → English; fully offline (no CDN and a bundled local list of
+  Iranian IP ranges) while preserving the user's manual 🌐 choice. Can be disabled
+  with `GEO_LANGUAGE_ENABLED=0`.
+- **Date/time picker** with a month calendar and an analogue clock dial
+  (HandyControl style), matching light/dark themes and using Persian digits in
+  Persian mode.
+- **Live clock and date** in the header of every page.
+- **No public sign-up** — accounts are created only by an administrator.
+- **Seven tracking domains** + a food library + meal formset.
+- **Smart meal planner**: save favorite foods per breakfast/lunch/dinner and build
+  weekly, Jalali-monthly, seasonal or custom-range plans; no repeated dish within a
+  week, variety rotation between weeks, and warnings when there are not enough
+  foods (at least 7 foods per meal and 21 unique foods overall). The dashboard's
+  "Today's meal plan" card shows today's meals.
+- **Advanced biorhythm**: a standalone `/biorhythm/` page with full analysis of
+  primary cycles (physical 23, emotional 28, intellectual 33 days) and secondary
+  cycles (spiritual 53, awareness 48, aesthetic 43, intuitive 38 days), the average
+  of the three primary cycles, range min/max and critical days; an interactive
+  chart with per-cycle on/off toggles, a default range of one month back through
+  one month ahead (with 2–3-month future views), print/PDF export, and comparison
+  with another person (saved birth date and name, overlay chart, difference bars
+  and similarity/alignment/opposite-phase analysis). Fully offline with no CDN.
+- **Dashboard** with 6 Chart.js charts + a biorhythm chart card (three primary
+  cycles), a 0–100 health-score ring, and a "Today's meal plan" card.
+- **Unified UI/UX**: all page buttons use the same borderless emoji-plus-label
+  action style as the dashboard quick actions, including quick actions for
+  **log water / log food / log exercise / log medication / meal plan** and
+  **all plans**. The top main menu is **sticky** while scrolling anywhere in the
+  app, and a **floating ↑/↓ control** moves to the top or bottom of the page with
+  one click (hidden on short pages and in print). Delete actions stay visually
+  distinct in the theme's danger colour.
+- **Reports** with HTMX filtering (no page refresh), pagination, and Excel-friendly
+  CSV export.
+- **Offline PWA**: installable on phone/desktop and opens without a network.
+- **Offline installation**: all packages are in `wheels/` and all assets are in
+  `static/vendor/`.
+
+---
+
+## Quick Start (Offline)
+
+Requirements: Python 3.11+ and the `venv` module (on Debian/Ubuntu:
+`python3-venv`).
 
 ```bash
 bash install.sh
-./start.sh
 ```
 
-سپس: <http://127.0.0.1:8001/>
+`install.sh` installs everything, creates the administrator account, and starts
+the service automatically. Then open:
 
-- کاربر مدیر پیش‌فرض: **`admin`** — گذرواژه: **`admin+123`**
-  (پس از اولین ورود تغییر دهید).
-- اجرا/توقف: `./start.sh` · `./stop.sh` · `./restart.sh`
-- **به‌روزرسانی از GitHub**: `./update.sh` — کد جدید را از
-  `github.com/HadiJad/health-companion` می‌گیرد، وابستگی‌ها/مایگریشن‌ها/استاتیک‌ها
-  را به‌روز می‌کند و سرویس را ری‌استارت می‌کند؛ **هیچ داده‌ای پاک نمی‌شود**
-  (`.env`، `db.sqlite3`، `media/`، `logs/` و `.venv/` حفظ می‌شوند و قبل از
-  به‌روزرسانی از `.env` و دیتابیس در `backups/` پشتیبان گرفته می‌شود).
-- `stop.sh`/`restart.sh` هر نمونهٔ قدیمی یا جاماندهٔ gunicorn را که هنوز پورت را
-  گرفته باشد متوقف می‌کنند (جلوگیری از خطای `Server Error (500)` بعد از تغییر
-  نام/جابه‌جایی پوشه). `start.sh` پاسخ HTTP را هم بررسی می‌کند.
-- تنظیم پورت/میزبان/دیتابیس: فایل `.env`
-- لاگ‌ها: `logs/` — PID: `run/gunicorn.pid`
-- پس از نصب/اجرا، **آی‌پی شبکه/VPS، پورت، کاربر و گذرواژهٔ مدیر** چاپ می‌شود.
-
-### اجرا روی شبکهٔ محلی (LAN) و سرور VPS
-
-پروژه روی `0.0.0.0:8001` گوش می‌دهد؛ برای دسترسی از دستگاه‌های دیگر فقط پورت را
-در فایروال باز کنید:
-
-```bash
-sudo ufw allow 8001/tcp     # Ubuntu/Debian (در صورت فعال بودن فایروال)
-```
-
-سپس:
-
+- Local: <http://127.0.0.1:8001/>
 - LAN: `http://<LAN-IP>:8001/`
 - VPS: `http://<SERVER-PUBLIC-IP>:8001/`
 
-مقدار پیش‌فرض `DJANGO_ALLOWED_HOSTS=*` است و از خطای `Bad Request (400)` جلوگیری
-می‌کند. اگر دامنه/آی‌پی مشخصی دارید، می‌توانید `*` را با فهرست آن‌ها در `.env`
-جایگزین کنید (آی‌پی‌های محلی سرور خودکار اضافه می‌شوند) و سپس `./restart.sh`
-را اجرا کنید.
+The installer prints the local/LAN/VPS URLs, the bind address, the port, and the
+administrator credentials.
 
-شخصی‌سازی حساب مدیر هنگام نصب:
+- Default administrator: **`admin`** — password: **`admin+123`**
+  (change it after the first login).
+- To install without starting the service: `bash install.sh --no-start`, then
+  `./start.sh` later.
+- Run/stop: `./start.sh` · `./stop.sh` · `./restart.sh`
+- **Update from GitHub**: `./update.sh` — pulls the latest code from
+  `github.com/HadiJad/health-companion`, updates dependencies/migrations/static
+  files, and restarts the service; **no data is deleted** (`.env`, `db.sqlite3`,
+  `media/`, `logs/`, `run/` and `.venv/` are preserved, and `.env`/`db.sqlite3`
+  are backed up under `backups/` before updating).
+- `stop.sh`/`restart.sh` stop any old or orphaned gunicorn instance still holding
+  the port (preventing `Server Error (500)` after renaming/moving the project).
+  `start.sh` verifies the HTTP response and fails loudly instead of printing a
+  false `[ok]`.
+- Port/host/database configuration: `.env`
+- Logs: `logs/` — PID: `run/gunicorn.pid`
+
+### Accessing via the server address (LAN / VPS)
+
+The project listens on `0.0.0.0:8001` so it is reachable via the server/LAN IP.
+`install.sh`, `start.sh`, `restart.sh`, and `update.sh` automatically normalize a
+loopback `APP_HOST` (`127.0.0.1`, `localhost`, `::1`) in `.env` to `0.0.0.0` so
+older `.env` files cannot limit access to `127.0.0.1` only. `install.sh` and
+`deployment/install_systemd.sh` also try to allow the app port in the local
+firewall (`ufw`/`firewalld`) when possible.
+
+If the server address still does not open from another device, allow the port in
+the firewall (and in your VPS security group / port forwarding):
+
+```bash
+sudo ufw allow 8001/tcp                              # Ubuntu/Debian with ufw
+# or:
+sudo firewall-cmd --permanent --add-port=8001/tcp && sudo firewall-cmd --reload
+```
+
+`DJANGO_ALLOWED_HOSTS=*` is the default and prevents `Bad Request (400)` from a
+LAN/VPS IP. For tighter security, replace `*` in `.env` with an explicit list of
+domains/IPs (the server's own local IPs are added automatically), then run
+`./restart.sh`.
+
+Customize the administrator account during installation:
 
 ```bash
 ADMIN_USERNAME=admin ADMIN_PASSWORD='admin+123' bash install.sh
@@ -95,32 +121,34 @@ ADMIN_USERNAME=admin ADMIN_PASSWORD='admin+123' bash install.sh
 
 ---
 
-## به‌روزرسانی از GitHub (بدون حذف داده‌ها)
+## Updating from GitHub (Without Losing Data)
 
-هر زمان که نسخهٔ جدیدی در مخزن `HadiJad/health-companion` منتشر شد، فقط اجرا کنید:
+Whenever a new version is published in `HadiJad/health-companion`, just run:
 
 ```bash
 ./update.sh
 ```
 
-این اسکریپت به‌صورت خودکار:
+The script automatically:
 
-1. سرویس را متوقف می‌کند و از `.env` و `db.sqlite3` در
-   `backups/update-YYYYMMDD-HHMMSS/` پشتیبان می‌گیرد.
-2. آخرین کد شاخهٔ `main` را از `https://github.com/HadiJad/health-companion.git`
-   می‌گیرد (بدون `git clean`؛ فایل‌های داده‌ای نادیده‌گرفته‌شده دست‌نخورده می‌مانند).
-3. وابستگی‌های پایتون را از `wheels/` (آفلاین) به‌روز می‌کند،
-   `migrate` و `collectstatic` و `check` را اجرا می‌کند و سرویس را ری‌استارت می‌کند.
+1. Normalizes `APP_HOST` (if loopback) to `0.0.0.0`, stops the service, and backs
+   up `.env` and `db.sqlite3` into `backups/update-YYYYMMDD-HHMMSS/`.
+2. Fetches the latest code of the `main` branch from
+   `https://github.com/HadiJad/health-companion.git` (no `git clean`; ignored data
+   files remain untouched).
+3. Updates Python dependencies from `wheels/` (offline), runs `migrate`,
+   `collectstatic`, and `check`, then restarts the service (or uses systemd when
+   the service is managed by systemd).
 
-داده‌های شما شامل `.env`، `db.sqlite3`، `media/`، `logs/`، `run/` و `.venv/`
-هرگز پاک یا بازنویسی نمی‌شوند. اگر تغییرات کد محلی داشته باشید در `git stash`
-ذخیره و در صورت امکان بازگردانده می‌شوند. گزینه‌ها: `--no-restart`،
-`--branch NAME`، `--repo URL` و `--help`. (فقط برای دریافت کد از GitHub به
-اینترنت نیاز است؛ اجرای خود برنامه همچنان آفلاین است.)
+Your data — `.env`, `db.sqlite3`, `media/`, `logs/`, `run/`, and `.venv/` — is
+never deleted or overwritten. Local source changes are saved to `git stash` and
+restored when possible. Options: `--no-restart`, `--branch NAME`, `--repo URL`,
+and `--help`. (Only fetching from GitHub needs internet; running the app itself
+stays offline.)
 
 ---
 
-## اجرای توسعه (اختیاری)
+## Development Setup (Optional)
 
 ```bash
 python3 -m venv .venv
@@ -128,132 +156,154 @@ source .venv/bin/activate
 pip install --no-index --find-links=wheels -r requirements.txt
 cp .env.example .env
 python manage.py migrate
-python manage.py seed_demo          # ۳۰ روز داده نمونه برای demo/demo1234
+python manage.py seed_demo          # 30 days of demo data for demo/demo1234
 python manage.py runserver
 ```
 
 ---
 
-## دستورات پرکاربرد
+## Common Commands
 
-| دستور | کار |
+| Command | What it does |
 |---|---|
-| `bash install.sh` | نصب کامل آفلاین + ساخت مدیر `admin` |
-| `./start.sh` / `./stop.sh` / `./restart.sh` | مدیریت سرویس gunicorn (`restart.sh` استاتیک‌ها را هم دوباره جمع می‌کند) |
-| `./update.sh` | به‌روزرسانی کامل پروژه از GitHub بدون حذف داده‌ها و ری‌استارت سرویس |
-| `./update.sh --no-restart` | به‌روزرسانی کد/مایگریشن/استاتیک بدون اجرای مجدد سرویس |
-| `bash uninstall.sh` | حذف کامل پروژه (با تأیید) |
-| `bash uninstall.sh --keep-data` | پشتیبان‌گیری از دیتابیس/مدیا و سپس حذف کامل |
-| `bash uninstall.sh --yes` | حذف کامل بدون پرسش تأیید |
-| `python manage.py create_admin` | ساخت/اطمینان از حساب مدیر |
-| `python manage.py create_admin --reset` | بازنشانی گذرواژهٔ مدیر |
-| `python manage.py seed_demo` | دادهٔ نمونه (`--fresh` برای بازسازی) |
-| `python manage.py test` | اجرای همهٔ تست‌ها (۲۷۷ تست) |
-| `python manage.py test apps.tracking.tests.test_meal_plan` | اجرای تست‌های برنامهٔ غذایی |
-| `python manage.py test apps.biorhythm` | اجرای تست‌های بیوریتم، مقایسه و یکپارچگی داشبورد |
-| `python manage.py test apps.localization` | اجرای تست‌های دوزبانه و انتخاب خودکار زبان |
-| `python manage.py check --deploy` | بررسی امنیت پیش از انتشار |
+| `bash install.sh` | Full offline installation, creates `admin`, and starts the service |
+| `bash install.sh --no-start` | Install without starting the service (run `./start.sh` later) |
+| `./start.sh` / `./stop.sh` / `./restart.sh` | Manage the gunicorn service (`restart.sh` also re-collects static files) |
+| `./update.sh` | Full project update from GitHub without deleting data, then restart |
+| `./update.sh --no-restart` | Update code/migrations/static files without restarting the service |
+| `bash uninstall.sh` | Completely remove the project (with confirmation) |
+| `bash uninstall.sh --keep-data` | Back up database/media/`.env`, then remove everything |
+| `bash uninstall.sh --yes` | Complete removal without confirmation |
+| `python manage.py create_admin` | Create/ensure the administrator account |
+| `python manage.py create_admin --reset` | Reset the administrator password |
+| `python manage.py seed_demo` | Generate demo data (`--fresh` to rebuild) |
+| `python manage.py test` | Run the full test suite (see the latest test output) |
+| `python manage.py test apps.tracking.tests.test_meal_plan` | Run meal-plan tests |
+| `python manage.py test apps.biorhythm` | Run biorhythm, comparison, and integration tests |
+| `python manage.py test apps.localization` | Run bilingual and automatic-language tests |
+| `python manage.py check --deploy` | Security checks before production deployment |
 
 ---
 
-## پشتهٔ فناوری
+## Tech Stack
 
-Python 3.11+ · Django 5.2 LTS · SQLite (توسعه) / PostgreSQL (تولید با
+Python 3.11+ · Django 5.2 LTS · SQLite (development) / PostgreSQL (production via
 `DATABASE_URL`) · django-filter · django-environ · jdatetime · WhiteNoise ·
-Bootstrap 5 (RTL + LTR) · Chart.js · HTMX — همهٔ وابستگی‌های فرانت **محلی**.
+Bootstrap 5 (RTL + LTR) · Chart.js · HTMX — all frontend dependencies are **local**.
 
 ---
 
-## برنامه غذایی و انتخاب خودکار زبان
+## Meal Planner and Automatic Language Selection
 
-- **برنامه غذایی** از منوی «🍽️ برنامه غذایی» یا `/track/meal-plan/`:
-  ۱) غذاهای دلخواه هر وعده را (هر غذا در یک خط) ذخیره کنید؛
-  ۲) نوع برنامه (هفتگی، ماهانه شمسی، فصلی یا بازهٔ دلخواه) و تاریخ مرجع را
-  انتخاب کنید؛ ۳) جدول برنامه را ببینید، چاپ کنید یا حذف کنید. برنامه‌ها بین
-  کاربران جداسند و هر کاربر فقط برنامه‌های خودش را می‌بیند.
-- **انتخاب خودکار زبان**: اگر کوکی `django_language` وجود نداشته باشد، IP ایران
-  فارسی و IP غیرایران انگلیسی می‌شود. هدر `CF-IPCountry` (و هدرهای مشابه) اولویت
-  دارد و در نبود آن از فهرست آفلاین `apps/localization/data/iran_ip_ranges.txt`
-  استفاده می‌شود. IPهای محلی/خصوصی فارسی می‌مانند. برای غیرفعال‌سازی در `.env`
-  مقدار `GEO_LANGUAGE_ENABLED=0` بگذارید. جزئیات کامل در مستندات آمده است.
-
----
-
-## بیوریتم، مقایسه و خروجی چاپ/PDF
-
-- **ورود به صفحه**: از منوی «🌀 بیوریتم»، کارت نمودار بیوریتم داشبورد یا آدرس
-  `/biorhythm/`. محاسبات از `Profile.birth_date` کاربر واردشده انجام می‌شود؛ اگر
-  تاریخ تولد ثبت نشده باشد، صفحه راهنمای ثبت آن در پروفایل را نشان می‌دهد.
-- **چرخه‌ها**: اصلی شامل فیزیکی (۲۳ روز)، عاطفی (۲۸ روز) و ذهنی (۳۳ روز)؛ فرعی
-  شامل معنوی (۵۳)، آگاهی (۴۸)، زیبایی‌شناسی (۴۳) و شهودی (۳۸)؛ به‌همراه چرخهٔ
-  «میانگین» به‌عنوان میانگین سه چرخهٔ اصلی. هر چرخه دارای مقدار، جهت، وضعیت،
-  توصیه، کمینه/بیشینهٔ بازه و روزهای بحرانی است.
-- **بازه و نمایش**: پیش‌فرض ۳۰ روز گذشته تا ۳۰ روز آینده است؛ با پارامتر
-  `?future=60` یا `?future=90` نمای دو یا سه ماه آینده و با `?cycle=...` چرخهٔ
-  نمودار مقایسه انتخاب می‌شود. روشن/خاموش کردن هر چرخه در نمودار کاربر با
-  چک‌باکس‌ها و دکمه‌های «همه / فقط اصلی / فقط فیزیکی» انجام و در حافظهٔ مرورگر
-  (`localStorage`) نگه داشته می‌شود.
-- **مقایسه با شخص دیگر**: نام اختیاری و تاریخ تولد شخص مقابل (شمسی در فارسی،
-  میلادی در انگلیسی) در مدل `BiorhythmComparison` برای هر کاربر ذخیره می‌شود و پس
-  از خروج و ورود مجدد باقی می‌ماند. نمودار مقایسه دو خط شما/شخص مقابل را با
-  میله‌های تفاوت (`شما − شخص مقابل`) روی دو محور نشان می‌دهد و تحلیل شباهت،
-  هم‌فازی، بزرگ‌ترین تفاوت و فاز مخالف را ارائه می‌کند. تاریخ تولد آینده رد
-  می‌شود و دادهٔ هر کاربر فقط برای خودش نمایش داده یا حذف می‌شود.
-- **چاپ/PDF و داشبورد**: دکمه‌های «چاپ» و «خروجی PDF» از `window.print()` محلی و
-  قواعد `@media print` استفاده می‌کنند (بدون کتابخانهٔ خارجی). کارت نمودار بیوریتم
-  در داشبورد از `/data.json` (کلید `biorhythm`) و `static/js/biorhythm.js` محلی
-  استفاده می‌کند و برای کاربر بدون تاریخ تولد پیام راهنما نشان می‌دهد. مایگریشن
-  `biorhythm.0001_initial` با `install.sh`/`update.sh` اعمال می‌شود.
+- **Meal planner** from the "🍽️ Meal plan" menu or `/track/meal-plan/`:
+  1) Save favorite foods for each meal (one food per line);
+  2) Choose the plan type (weekly, Jalali-monthly, seasonal, or custom range) and
+     a reference date;
+  3) View the plan table, print it, or delete it. Plans are isolated per user and
+     each user only sees their own plans.
+- **Automatic language**: if the `django_language` cookie is absent, an Iranian IP
+  gets Persian and a non-Iranian IP gets English. The `CF-IPCountry` header (and
+  similar headers) takes priority; otherwise the offline list
+  `apps/localization/data/iran_ip_ranges.txt` is used. Private/local IPs stay
+  Persian. To disable, set `GEO_LANGUAGE_ENABLED=0` in `.env`. See the full
+  documentation for details.
 
 ---
 
-## ساختار کوتاه
+## Biorhythm, Comparison, and Print/PDF
+
+- **Open the page** from the "🌀 Biorhythm" menu, the dashboard biorhythm chart
+  card, or `/biorhythm/`. Calculations use the logged-in user's
+  `Profile.birth_date`; if no birth date is saved, the page shows guidance to add
+  it in the profile.
+- **Cycles**: primary — physical (23 days), emotional (28 days), intellectual
+  (33 days); secondary — spiritual (53), awareness (48), aesthetic (43),
+  intuitive (38); plus the "average" cycle of the three primary cycles. Each cycle
+  includes its value, direction, status, advice, range min/max, and critical days.
+- **Range and display**: default is 30 days past through 30 days ahead; use
+  `?future=60` or `?future=90` for 2–3-month future views and `?cycle=...` to pick
+  the comparison chart cycle. Toggle each cycle in the chart with checkboxes and
+  the "All / Primary only / Physical only" preset buttons; the choice is kept in
+  browser `localStorage`. All biorhythm controls (print, PDF, edit birth date, and
+  presets) use the unified borderless action-button style.
+- **Comparison with another person**: an optional name and the other person's birth
+  date (Jalali in Persian, Gregorian in English) are saved per user in the
+  `BiorhythmComparison` model and persist across logout/login. The comparison chart
+  shows two lines (you/other) with difference bars (`you − other`) and analysis for
+  similarity, alignment, largest difference, and opposite phase. Future birth
+  dates are rejected, and each user's data is only shown to or deleted by that
+  user.
+- **Print/PDF and dashboard**: "Print" and "Export PDF" use local `window.print()`
+  and `@media print` rules (no external libraries). The dashboard biorhythm chart
+  card uses `/data.json` (the `biorhythm` key) and local
+  `static/js/biorhythm.js`, and shows guidance for users without a birth date.
+  Migration `biorhythm.0001_initial` is applied by `install.sh`/`update.sh`.
+
+---
+
+## UI Controls
+
+- **Sticky navigation**: the main top menu stays accessible while scrolling any
+  page in the project.
+- **Floating top/bottom control**: a compact ↑/↓ widget at the bottom corner
+  scrolls to the top or bottom of the page with one click; it appears only on
+  scrollable pages, disables the button that cannot move further, and is hidden
+  in print. It is implemented locally in `static/js/app.js` and `static/css/app.css`
+  with no CDN.
+- **Unified action buttons**: page actions and the dashboard quick actions
+  (💧 Log water, 🍲 Log food, 🏃 Log exercise, 💊 Log medication, 🍽️ Meal plan,
+  🗂️ All plans) share the borderless `.btn-brand` style in light and dark themes.
+  Destructive delete buttons remain visually distinct (borderless danger color).
+
+---
+
+## Project Structure
 
 ```
-config/        تنظیمات و مسیرها
+config/        settings and URLs
 apps/
-  accounts/    ورود/خروج، پروفایل، create_admin
-  tracking/    ۱۳ مدل + CRUD + فرم‌ها + برنامه غذایی + seed_demo
-  dashboard/   آمار، نمرهٔ سلامت، کارت برنامه غذایی امروز، JSON (شامل بیوریتم)، sw.js
-  biorhythm/   مدل مقایسه، فرم، سرویس محاسبات/تحلیل، ویو و تست‌های بیوریتم
-  reports/     فیلترها، ستون‌ها، CSV/HTML/HTMX
-  localization/ لایهٔ دو‌زبانه (ترجمه، تاریخ، ارقام، middleware، geo.py + داده IP ایران)
-templates/     قالب‌ها (از جمله biorhythm/home.html)
-static/        CSS/JS/فونت/vendors (از جمله js/biorhythm.js) + PWA
-docs/          مستندات فارسی و انگلیسی
+  accounts/    login/logout, profile, create_admin
+  tracking/    13 models + CRUD + forms + meal planner + seed_demo
+  dashboard/   stats, health score, today's meal-plan card, JSON (incl. biorhythm), sw.js
+  biorhythm/   comparison model, form, calculation/analysis service, views and tests
+  reports/     filters, columns, CSV/HTML/HTMX
+  localization/ bilingual layer (translations, dates, digits, middleware, geo.py + Iran IP data)
+templates/     templates (including biorhythm/home.html)
+static/        CSS/JS/fonts/vendors (including js/biorhythm.js) + PWA
+docs/          English and Persian documentation
+deployment/    shared service/access helpers and systemd installer
 install.sh · start.sh · stop.sh · restart.sh · update.sh · uninstall.sh
-wheels/        بسته‌های آفلاین pip
+wheels/        offline pip packages
 ```
 
 ---
 
-## حذف کامل پروژه
+## Complete Uninstall
 
 ```bash
-bash uninstall.sh              # با پرسش تأیید
-bash uninstall.sh --keep-data  # پشتیبان‌گیری از db.sqlite3، media/ و .env در پوشهٔ خانه، سپس حذف
-bash uninstall.sh --yes        # بدون پرسش تأیید
+bash uninstall.sh              # asks for confirmation
+bash uninstall.sh --keep-data  # back up db.sqlite3, media/ and .env in your home folder, then remove
+bash uninstall.sh --yes        # no confirmation
 ```
 
-این اسکریپت سرویس gunicorn و سرویس systemd (در صورت وجود) را متوقف و حذف
-می‌کند و سپس کل پوشهٔ پروژه — شامل `.venv`، دیتابیس، مدیا، لاگ‌ها، فایل‌های
-استاتیک و کد — را پاک می‌کند. بدون `--keep-data` همهٔ داده‌ها برای همیشه حذف
-می‌شوند.
+The script stops gunicorn and removes the systemd service (if present), then
+deletes the whole project directory — including `.venv`, database, media, logs,
+static files, and source code. Without `--keep-data`, all data is permanently
+deleted.
 
 ---
 
-## استقرار تولید
+## Production Deployment
 
 ```bash
-bash install.sh          # با DJANGO_SETTINGS_MODULE=config.settings.prod
-./start.sh
+bash install.sh          # uses DJANGO_SETTINGS_MODULE=config.settings.prod and starts the service
 ```
 
-یا به‌عنوان سرویس systemd:
+Or as a systemd service:
 
 ```bash
 sudo bash deployment/install_systemd.sh
 ```
 
-جزئیات امنیت، متغیرهای محیطی و نگهداری در [docs/fa.md](docs/fa.md)
-(و [docs/en.md](docs/en.md)) آمده است.
+See [docs/en.md](docs/en.md) (and [docs/fa.md](docs/fa.md)) for security details,
+environment variables, and maintenance.

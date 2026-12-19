@@ -17,6 +17,7 @@
         <a class="btn btn-sm btn-brand" href="{% url 'tracking:water_create' %}">💧 ثبت آب</a>
         <a class="btn btn-sm btn-brand" href="{% url 'tracking:food_create' %}">🍲 ثبت غذا</a>
         <a class="btn btn-sm btn-brand" href="{% url 'tracking:exercise_create' %}">🏃 ثبت ورزش</a>
+        <a class="btn btn-sm btn-brand" href="{% url 'tracking:supplement_create' %}">💊 ثبت دارو</a>
         <a class="btn btn-sm btn-brand" href="{% url 'tracking:meal_plan' %}">🍽️ برنامه غذایی</a>
     </div>
 </div>
@@ -137,7 +138,7 @@
                             <span class="badge badge-soft badge-med"><span>{{ "در انتظار:"|tr }}</span> {{ summary.meds.pending|localdigits }}</span>
                             <span class="badge badge-soft badge-stress"><span>{{ "صرف‌نظر:"|tr }}</span> {{ summary.meds.skipped|localdigits }}</span>
                         </div>
-                        <a class="btn btn-sm btn-outline-secondary mt-auto" href="{% url 'tracking:supplement_create' %}">+ ثبت دارو</a>
+                        <a class="btn btn-sm btn-brand mt-auto" href="{% url 'tracking:supplement_create' %}">💊 ثبت دارو</a>
                     </div>
                 </div>
             </div>
@@ -157,7 +158,7 @@
                 {% if meal_plan.plan %}
                 <a class="btn btn-sm btn-brand" href="{% url 'tracking:meal_plan_detail' meal_plan.plan.pk %}">مشاهده برنامه</a>
                 {% endif %}
-                <a class="btn btn-sm btn-outline-secondary" href="{% url 'tracking:meal_plan' %}">همهٔ برنامه‌ها</a>
+                <a class="btn btn-sm btn-brand" href="{% url 'tracking:meal_plan' %}"><span aria-hidden="true">🗂️</span> <span>{{ "همهٔ برنامه‌ها"|tr }}</span></a>
             </div>
         </div>
 

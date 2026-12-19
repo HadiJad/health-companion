@@ -3,6 +3,9 @@
 # Install a systemd service for Health Companion
 # (runs gunicorn and starts automatically after reboot)
 #
+# Also normalizes APP_HOST=0.0.0.0 in .env and binds gunicorn to 0.0.0.0
+# so the server address works.
+#
 # Run:  sudo bash deployment/install_systemd.sh
 # =====================================================================
 set -euo pipefail
@@ -15,10 +18,23 @@ if [ -f "${PROJECT_DIR}/deployment/access_info.sh" ]; then
     # shellcheck disable=SC1091
     . "${PROJECT_DIR}/deployment/access_info.sh"
 fi
+if [ -f "${PROJECT_DIR}/deployment/service_utils.sh" ]; then
+    # shellcheck disable=SC1091
+    . "${PROJECT_DIR}/deployment/service_utils.sh"
+fi
 
 if [ ! -f "${PROJECT_DIR}/.env" ]; then
     echo "[error] ${PROJECT_DIR}/.env not found. Run: bash install.sh" >&2
     exit 1
+fi
+
+if declare -F hc_normalize_app_host >/dev/null 2>&1; then
+    hc_normalize_app_host "${PROJECT_DIR}/.env"
+fi
+
+if declare -F hc_open_firewall_port >/dev/null 2>&1; then
+    ENV_PORT_FOR_FW="$(hc_env_value APP_PORT "${PROJECT_DIR}/.env")"
+    hc_open_firewall_port "${ENV_PORT_FOR_FW:-8001}"
 fi
 
 ENV_PORT="$(grep -E '^APP_PORT=' "${PROJECT_DIR}/.env" 2>/dev/null | tail -n 1 | cut -d= -f2- | tr -d '[:space:]' || true)"

@@ -6,14 +6,44 @@
 # from the local wheels/ directory, and every frontend asset (Bootstrap,
 # Chart.js, HTMX, fonts, biorhythm charts) is already bundled inside the project.
 # Migrations include tracking meal plans and the biorhythm comparison table.
+# The script normalizes APP_HOST=0.0.0.0, tries to open the app port in the
+# local firewall (ufw/firewalld) and starts the service at the end.
 #
 # Usage:
 #   bash install.sh
+#   bash install.sh --no-start
 #   ADMIN_USERNAME=admin ADMIN_PASSWORD='admin+123' bash install.sh
 #
 # Requirements: Python 3.11+ and the venv module (Debian/Ubuntu: python3-venv)
 # =============================================================================
 set -euo pipefail
+
+AUTO_START="${HC_AUTO_START:-1}"
+for arg in "$@"; do
+    case "$arg" in
+        --no-start) AUTO_START=0 ;;
+        -h|--help)
+            cat <<'EOF'
+Health Companion installer
+
+Usage:
+  bash install.sh [options]
+
+Options:
+  --no-start   Install files, migrate and collect static files, but do not
+               start the service (run ./start.sh later).
+  -h, --help   Show this help.
+
+Environment overrides:
+  ADMIN_USERNAME, ADMIN_PASSWORD, ADMIN_EMAIL, PYTHON_BIN, VENV_DIR,
+  DJANGO_SETTINGS_MODULE, HC_AUTO_START=0.
+EOF
+            exit 0 ;;
+        *)
+            echo "[error] Unknown option: $arg" >&2
+            exit 2 ;;
+    esac
+done
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
@@ -21,6 +51,10 @@ cd "$SCRIPT_DIR"
 if [ -f "$SCRIPT_DIR/deployment/access_info.sh" ]; then
     # shellcheck disable=SC1091
     . "$SCRIPT_DIR/deployment/access_info.sh"
+fi
+if [ -f "$SCRIPT_DIR/deployment/service_utils.sh" ]; then
+    # shellcheck disable=SC1091
+    . "$SCRIPT_DIR/deployment/service_utils.sh"
 fi
 
 PYTHON_BIN="${PYTHON_BIN:-python3}"
@@ -110,6 +144,13 @@ else
     ok "Added DJANGO_ALLOWED_HOSTS=* to .env."
 fi
 
+# ---------------------------------------------------------------------------
+# 3b-2) Bind gunicorn to all interfaces so LAN/VPS addresses work after install
+# ---------------------------------------------------------------------------
+if declare -F hc_normalize_app_host >/dev/null 2>&1; then
+    hc_normalize_app_host "$SCRIPT_DIR/.env"
+fi
+
 mkdir -p media logs run
 
 # ---------------------------------------------------------------------------
@@ -120,9 +161,6 @@ mkdir -p media logs run
 # "Server Error (500)" while the new instance cannot bind. Stop both the
 # tracked PID and any stale gunicorn still holding the port.
 # ---------------------------------------------------------------------------
-# shellcheck disable=SC1091
-. "$SCRIPT_DIR/deployment/service_utils.sh"
-
 APP_PORT_VALUE="$(hc_env_value APP_PORT "$SCRIPT_DIR/.env")"
 APP_PORT_VALUE="${APP_PORT_VALUE:-8001}"
 
@@ -130,6 +168,12 @@ log "Stopping any running instance on port ${APP_PORT_VALUE} ..."
 if ! hc_stop_project_service "$SCRIPT_DIR" "$SCRIPT_DIR/run/gunicorn.pid" "$APP_PORT_VALUE"; then
     warn "Port ${APP_PORT_VALUE} is held by another program; installation will continue,"
     warn "but the service cannot start until that port is free or APP_PORT is changed."
+fi
+
+# Try to allow the app port in the active firewall (ufw/firewalld). If root is
+# required, a ready-to-run command is printed instead of failing the install.
+if declare -F hc_open_firewall_port >/dev/null 2>&1; then
+    hc_open_firewall_port "$APP_PORT_VALUE"
 fi
 
 # ---------------------------------------------------------------------------
@@ -178,12 +222,23 @@ $(printf '\033[1;32m')Installation complete.$(printf '\033[0m')
 
 EOF
 
-if declare -F print_access_info >/dev/null 2>&1; then
-    print_access_info "$APP_PORT_VALUE" "$ADMIN_USERNAME" "$ADMIN_PASSWORD"
+# ---------------------------------------------------------------------------
+# 7) Start the service unless --no-start was given
+# ---------------------------------------------------------------------------
+if [ "$AUTO_START" -eq 1 ]; then
+    log "Starting the service ..."
+    if ! bash "$SCRIPT_DIR/start.sh"; then
+        fail "Installation finished, but the service could not start. Check logs/error.log and run ./start.sh."
+    fi
 else
-    cat <<EOF
+    warn "Service not started because of --no-start. Run ./start.sh when ready."
+    if declare -F print_access_info >/dev/null 2>&1; then
+        print_access_info "$APP_PORT_VALUE" "$ADMIN_USERNAME" "$ADMIN_PASSWORD"
+    else
+        cat <<EOF
   Default URL:    http://127.0.0.1:${APP_PORT_VALUE}/
   Admin user:     ${ADMIN_USERNAME}
   Admin password: ${ADMIN_PASSWORD}   (change it after the first login)
 EOF
+    fi
 fi

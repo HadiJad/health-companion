@@ -13,9 +13,9 @@
                 <div class="confirm-box p-3 mb-3">{{ object }}</div>
                 <form method="post" class="d-inline">
                     {% csrf_token %}
-                    <button type="submit" class="btn btn-danger">بله، حذف کن</button>
+                    <button type="submit" class="btn btn-outline-danger">🗑️ بله، حذف کن</button>
                 </form>
-                <a class="btn btn-outline-secondary" href="{{ cancel_url }}">انصراف</a>
+                <a class="btn btn-brand" href="{{ cancel_url }}">↩️ انصراف</a>
             </div>
         </div>
     </div>

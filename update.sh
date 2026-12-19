@@ -6,7 +6,8 @@
 #   https://github.com/HadiJad/health-companion
 # (branch: main by default), then updates dependencies, applies migrations
 # (including meal-plan and biorhythm comparison tables), refreshes static files
-# (including local biorhythm charts/JS) and restarts the service.
+# (including local biorhythm charts/JS) and restarts the service. It also
+# normalizes a loopback APP_HOST to 0.0.0.0 so the server IP stays reachable.
 #
 # User data is never deleted or reset:
 #   .env, db.sqlite3, media/, logs/, run/ and .venv/ are preserved.
@@ -28,6 +29,15 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
+
+if [ -f "$SCRIPT_DIR/deployment/service_utils.sh" ]; then
+    # shellcheck disable=SC1091
+    . "$SCRIPT_DIR/deployment/service_utils.sh"
+fi
+if [ -f "$SCRIPT_DIR/deployment/access_info.sh" ]; then
+    # shellcheck disable=SC1091
+    . "$SCRIPT_DIR/deployment/access_info.sh"
+fi
 
 REPO_URL="${UPDATE_REPO_URL:-https://github.com/HadiJad/health-companion.git}"
 BRANCH="${UPDATE_BRANCH:-main}"
@@ -95,6 +105,11 @@ command -v git >/dev/null 2>&1 || fail "git is required to update from GitHub."
 [ -x "$SCRIPT_DIR/.venv/bin/python" ] || fail "Virtual environment not found. Run 'bash install.sh' first."
 
 # Load environment values for the service port and admin display (read only).
+# Normalize a loopback APP_HOST (from an older .env) to 0.0.0.0 first so the
+# server address works after the update restarts the service.
+if declare -F hc_normalize_app_host >/dev/null 2>&1; then
+    hc_normalize_app_host "$SCRIPT_DIR/.env"
+fi
 if [ -f "$SCRIPT_DIR/.env" ]; then
     set -a
     # shellcheck disable=SC1091

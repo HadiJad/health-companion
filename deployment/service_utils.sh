@@ -18,6 +18,103 @@ hc_env_value() {
     printf '%s' "$value"
 }
 
+# Update or append a KEY=value in the project .env without executing it.
+hc_set_env_value() {
+    local key="${1:?key}" value="${2:-}" file="${3:-.env}" tmp
+    [ -f "$file" ] || { printf '%s=%s\n' "$key" "$value" >> "$file"; return 0; }
+    tmp="$(mktemp "${file}.XXXXXX")" || return 1
+    if grep -qE "^${key}=" "$file"; then
+        awk -v k="$key" -v v="$value" '
+            $0 ~ "^" k "=" {
+                if (!done) { print k "=" v; done = 1 }
+                next
+            }
+            { print }
+        ' "$file" > "$tmp"
+    else
+        cat "$file" > "$tmp"
+        printf '%s=%s\n' "$key" "$value" >> "$tmp"
+    fi
+    mv "$tmp" "$file"
+}
+
+# Make sure gunicorn listens on all interfaces so the server IP works.
+# A loopback APP_HOST (for example from an older .env) makes the site reachable
+# only at 127.0.0.1. install.sh calls this to normalize fresh/older installs.
+hc_normalize_app_host() {
+    local file="${1:-.env}" host
+    [ -f "$file" ] || return 0
+    host="$(hc_env_value APP_HOST "$file")"
+    case "$host" in
+        127.0.0.1|localhost|::1)
+            echo "[warn] APP_HOST=$host only allows local access; setting APP_HOST=0.0.0.0 in $file." >&2
+            hc_set_env_value APP_HOST 0.0.0.0 "$file"
+            ;;
+        "")
+            hc_set_env_value APP_HOST 0.0.0.0 "$file"
+            ;;
+    esac
+}
+
+# Try to open the application port in ufw/firewalld without prompting.
+# Prints a ready-to-run command when the firewall is active but needs root.
+hc_open_firewall_port() {
+    local port="${1:-8001}" sudo_cmd="" opened=0 ufw_out=""
+    if [ "$(id -u)" -ne 0 ] && command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+        sudo_cmd="sudo -n"
+    fi
+
+    if command -v ufw >/dev/null 2>&1; then
+        if [ -n "$sudo_cmd" ]; then
+            ufw_out="$($sudo_cmd ufw status 2>/dev/null || true)"
+        elif [ "$(id -u)" -eq 0 ]; then
+            ufw_out="$(ufw status 2>/dev/null || true)"
+        else
+            ufw_out="$(ufw status 2>/dev/null || true)"
+        fi
+        if printf '%s' "$ufw_out" | grep -qi '^Status: active'; then
+            if [ "$(id -u)" -eq 0 ]; then
+                ufw allow "${port}/tcp" >/dev/null 2>&1 || true
+                opened=1
+            elif [ -n "$sudo_cmd" ]; then
+                $sudo_cmd ufw allow "${port}/tcp" >/dev/null 2>&1 || true
+                opened=1
+            fi
+            if [ "$opened" -eq 1 ]; then
+                echo "[ok] Firewall: allowed TCP ${port} (ufw)."
+            else
+                echo "[warn] ufw is active; allow the port with: sudo ufw allow ${port}/tcp"
+            fi
+        fi
+    fi
+
+    if [ "$opened" -eq 0 ] && command -v firewall-cmd >/dev/null 2>&1; then
+        local fw_active=0
+        if firewall-cmd --state >/dev/null 2>&1; then
+            fw_active=1
+        elif [ -n "$sudo_cmd" ] && $sudo_cmd firewall-cmd --state >/dev/null 2>&1; then
+            fw_active=1
+        fi
+        if [ "$fw_active" -eq 1 ]; then
+            if [ "$(id -u)" -eq 0 ]; then
+                firewall-cmd --permanent --add-port="${port}/tcp" >/dev/null 2>&1 || true
+                firewall-cmd --reload >/dev/null 2>&1 || true
+                opened=1
+            elif [ -n "$sudo_cmd" ]; then
+                $sudo_cmd firewall-cmd --permanent --add-port="${port}/tcp" >/dev/null 2>&1 || true
+                $sudo_cmd firewall-cmd --reload >/dev/null 2>&1 || true
+                opened=1
+            fi
+            if [ "$opened" -eq 1 ]; then
+                echo "[ok] Firewall: allowed TCP ${port} (firewalld)."
+            else
+                echo "[warn] firewalld is active; allow the port with: sudo firewall-cmd --permanent --add-port=${port}/tcp && sudo firewall-cmd --reload"
+            fi
+        fi
+    fi
+    return 0
+}
+
 hc_pid_alive() {
     kill -0 "${1:-0}" 2>/dev/null
 }

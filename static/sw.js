@@ -7,7 +7,7 @@
    - داده‌ی چارت (/data.json): network-first با fallback به آخرین داده
    ===================================================================== */
 
-const CACHE_VERSION = 'health-companion-v5';
+const CACHE_VERSION = 'health-companion-v6';
 
 const PRECACHE_URLS = [
   '/',

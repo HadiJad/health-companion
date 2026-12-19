@@ -141,6 +141,13 @@
     <small class="text-muted">{{ APP_NAME }} — ردیاب جامع شخصی سلامت؛ کاملاً آفلاین و روی دستگاه شما.</small>
 </footer>
 
+<div class="scroll-fab no-print" data-scroll-fab hidden>
+    <button type="button" class="scroll-fab-btn" data-scroll-top
+            title="{{ 'رفتن به بالای صفحه'|tr }}" aria-label="{{ 'رفتن به بالای صفحه'|tr }}">↑</button>
+    <button type="button" class="scroll-fab-btn" data-scroll-bottom
+            title="{{ 'رفتن به پایین صفحه'|tr }}" aria-label="{{ 'رفتن به پایین صفحه'|tr }}">↓</button>
+</div>
+
 <script src="{% static 'vendor/js/htmx.min.js' %}"></script>
 <script src="{% static 'vendor/js/bootstrap.bundle.min.js' %}"></script>
 <script src="{% static 'js/jalali_picker.js' %}" defer></script>
