@@ -313,8 +313,9 @@ html { scroll-padding-top: 5rem; }
 .badge-soft.state-negative { background: var(--badge-stress-bg); color: var(--badge-stress-fg); }
 .biorhythm-state-badge.state-critical,
 .badge-soft.state-critical { background: var(--badge-food-bg); color: var(--badge-food-fg); }
-.chart-card .biorhythm-canvas-wrap { position: relative; height: 300px; }
-.chart-card .biorhythm-canvas-wrap canvas { width: 100% !important; height: 300px !important; max-height: none; }
+.dashboard-biorhythm-card .biorhythm-canvas-wrap { position: relative; height: 300px; width: 100%; margin-bottom: .25rem; }
+.chart-card .biorhythm-canvas-wrap { position: relative; height: 300px; width: 100%; }
+.chart-card .biorhythm-canvas-wrap canvas { display: block; width: 100% !important; height: 100% !important; max-height: none; }
 #comparison-biorhythm-chart { width: 100% !important; height: 300px !important; max-height: none; }
 .biorhythm-comparison-card .chart-card { position: relative; height: 300px; }
 

@@ -138,7 +138,6 @@
                             <span class="badge badge-soft badge-med"><span>{{ "در انتظار:"|tr }}</span> {{ summary.meds.pending|localdigits }}</span>
                             <span class="badge badge-soft badge-stress"><span>{{ "صرف‌نظر:"|tr }}</span> {{ summary.meds.skipped|localdigits }}</span>
                         </div>
-                        <a class="btn btn-sm btn-brand mt-auto" href="{% url 'tracking:supplement_create' %}">💊 ثبت دارو</a>
                     </div>
                 </div>
             </div>
@@ -202,7 +201,7 @@
 
 
 <!-- نمودار بیوریتم -->
-<div class="card border-0 shadow-sm chart-card mt-3">
+<div class="card border-0 shadow-sm chart-card dashboard-biorhythm-card mt-3">
     <div class="card-body p-3">
         <div class="d-flex align-items-start justify-content-between flex-wrap gap-2 mb-2">
             <div>
@@ -219,8 +218,8 @@
             </span>
             {% endfor %}
         </div>
-        <div class="biorhythm-canvas-wrap" style="position: relative; height: 260px;">
-            <canvas id="biorhythm-chart" aria-label="نمودار بیوریتم"></canvas>
+        <div class="biorhythm-canvas-wrap dashboard-biorhythm-canvas">
+            <canvas id="biorhythm-chart" height="300" aria-label="نمودار بیوریتم"></canvas>
         </div>
         {% else %}
         <div class="alert alert-info border-0 mb-0 small" role="note">
@@ -232,7 +231,7 @@
 </div>
 
 <!-- نمودارها -->
-<div class="row g-3 mt-1">
+<div class="row g-3 mt-0">
     <div class="col-12 col-lg-6">
         <div class="card chart-card border-0 shadow-sm">
             <div class="card-body">
@@ -405,7 +404,10 @@
                     maintainAspectRatio: false,
                     interaction: {mode: 'index', intersect: false},
                     plugins: {
-                        legend: {position: 'bottom', labels: {usePointStyle: true, boxWidth: 10}},
+                        legend: {
+                            position: 'bottom',
+                            labels: {usePointStyle: true, boxWidth: 10, padding: 12}
+                        },
                         tooltip: {
                             callbacks: {
                                 label: function (ctx) {

@@ -687,8 +687,15 @@ The initial value (without JS) comes from `context_processors.app_globals`.
   meal-plan pages. JS labels are translated with `{{ "…"|tr|escapejs }}`.
 - Dashboard quick actions (💧 Log water, 🍲 Log food, 🏃 Log exercise,
   💊 Log medication, 🍽️ Meal plan) and the "🗂️ All plans" link all use the
-  unified borderless `btn-brand` style; the medication card button uses the same
-  style. Destructive delete actions remain distinct via `.btn-outline-danger`.
+  unified borderless `btn-brand` style; the "Medication & supplements today" card
+  shows only today's counts and has no log button (logging is available from the
+  quick action). Destructive delete actions remain distinct via
+  `.btn-outline-danger`.
+- Dashboard biorhythm card layout: the chart canvas fills its dedicated
+  300px wrapper (`.dashboard-biorhythm-canvas`) instead of overflowing it, so the
+  bottom legend (Physical / Emotional / Intellectual) stays inside the chart card;
+  the chart row below uses the same standard 1rem card gap as the other dashboard
+  sections.
 - Unified UI/UX: every page action button uses the borderless emoji-plus-label
   `.btn-brand` style (including the print controls and preset buttons on
   `/biorhythm/`, the "ثبت‌های غذا" control on `/track/meal-plan/`, and the PDF/edit
@@ -772,7 +779,7 @@ Open the page in a browser → browser menu → "Add to Home screen".
 .venv/bin/python manage.py test
 ```
 
-Coverage (**277 tests** in total): model calculations, data isolation, CRUD and
+Coverage (**278 tests** in total): model calculations, data isolation, CRUD and
 food formset, meal planner (26 tests: Jalali week/month/season boundaries, no
 repeated food within a week, rotation and week boundaries, shortage warnings,
 snapshot after food deletion, forms, views, owner isolation and theme-safe delete
@@ -781,10 +788,10 @@ primary cycles, 30/60/90-day ranges and fallbacks, min/max and critical days,
 comparison/similarity/alignment/opposite phase, comparison model and form,
 save/update/delete and persistence across logout/login, per-user isolation,
 bilingual page/errors and dashboard card)**, dashboard and score services, today's
-meal-plan dashboard card (active plan, latest-plan fallback, per-user isolation),
-JSON, report filters/CSV/HTMX/pagination, authentication, Jalali round-trip
-conversion, bilingual behavior and sign-up removal, automatic language selection
-from IP, and the `create_admin` command.
+meal-plan dashboard card (active plan, latest-plan fallback, per-user isolation,
+and no medication-card log button), JSON, report filters/CSV/HTMX/pagination,
+authentication, Jalali round-trip conversion, bilingual behavior and sign-up
+removal, automatic language selection from IP, and the `create_admin` command.
 
 Run only the bilingual tests:
 
@@ -878,6 +885,11 @@ After changing static files in production:
 
 ## 18) Recent changes (Changelog)
 
+- **Dashboard polish**: removed the "💊 ثبت دارو / Log medication" button and icon
+  from the "Medication & supplements today" card (the dashboard quick action
+  remains). Fixed the dashboard biorhythm chart so its bottom legend stays inside
+  the chart card instead of overlapping the weight/BMI and water charts, and
+  aligned the spacing above the chart row with the rest of the dashboard.
 - **Unified UI/UX and controls**: defined the previously missing `.btn-brand`
   style in `static/css/app.css` (borderless, theme-aware emoji/label buttons) and
   aligned all page actions with the dashboard "Log water" look — including
@@ -927,5 +939,6 @@ After changing static files in production:
   updated `install.sh` and documentation.
 - **Translations/docs**: added English translation keys for meal-plan and dashboard
   strings in `translations.py` and updated Persian/English docs and README.
-- **Tests**: 277 tests pass in total (previously 215; 62 new tests cover
+- **Tests**: 278 tests pass in total (previously 215 at the biorhythm milestone;
+  62 new tests cover
   biorhythm, comparison, bilingual behavior and dashboard integration).

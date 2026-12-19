@@ -13,7 +13,7 @@ bash stop.sh
 
 # Refresh collected static files (manifest storage fails with 500 when a
 # template references a static file that has not been collected yet). This also
-# refreshes local biorhythm JS/CSS assets added by the biorhythm page.
+# refreshes local dashboard/biorhythm chart CSS/JS assets after UI updates.
 if [ -x ".venv/bin/python" ]; then
     echo "[info] Collecting static files ..."
     DJANGO_SETTINGS_MODULE="${DJANGO_SETTINGS_MODULE:-config.settings.prod}" \

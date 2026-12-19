@@ -4,8 +4,11 @@
 #
 # This script works without internet access. All Python packages are installed
 # from the local wheels/ directory, and every frontend asset (Bootstrap,
-# Chart.js, HTMX, fonts, biorhythm charts) is already bundled inside the project.
+# Chart.js, HTMX, fonts, dashboard/biorhythm charts and CSS) is already bundled
+# inside the project.
 # Migrations include tracking meal plans and the biorhythm comparison table.
+# collectstatic --clear guarantees the latest dashboard/biorhythm CSS/JS hashes
+# are present even when installing offline.
 # The script normalizes APP_HOST=0.0.0.0, tries to open the app port in the
 # local firewall (ufw/firewalld) and starts the service at the end.
 #

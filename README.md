@@ -38,7 +38,10 @@ a chart dashboard, a daily **health score**, and filterable reports with CSV exp
   with another person (saved birth date and name, overlay chart, difference bars
   and similarity/alignment/opposite-phase analysis). Fully offline with no CDN.
 - **Dashboard** with 6 Chart.js charts + a biorhythm chart card (three primary
-  cycles), a 0–100 health-score ring, and a "Today's meal plan" card.
+  cycles, with the legend contained inside the chart card and standard spacing
+  before the charts below), a 0–100 health-score ring, and a "Today's meal plan"
+  card. The "Medication & supplements today" card shows today's counts only;
+  logging medication is available from the dashboard quick action.
 - **Unified UI/UX**: all page buttons use the same borderless emoji-plus-label
   action style as the dashboard quick actions, including quick actions for
   **log water / log food / log exercise / log medication / meal plan** and

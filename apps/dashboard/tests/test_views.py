@@ -50,6 +50,19 @@ class DashboardViewTests(TestCase):
         self.assertContains(r, "هنوز برنامه غذایی نساخته‌اید")
         self.assertContains(r, reverse("tracking:meal_plan"))
 
+    def test_dashboard_medication_card_has_no_log_button(self):
+        r = self.client.get(reverse("dashboard:home"))
+        self.assertEqual(r.status_code, 200)
+        content = r.content.decode()
+        supplement_url = reverse("tracking:supplement_create")
+        # فقط دکمهٔ سریع بالای داشبورد لینک ثبت دارو دارد، نه کارت «دارو و مکمل امروز».
+        self.assertEqual(content.count(f'href="{supplement_url}"'), 1)
+        medication_card = content.split("دارو و مکمل امروز", 1)[1].split(
+            "برنامه غذایی امروز", 1
+        )[0]
+        self.assertNotIn(supplement_url, medication_card)
+        self.assertNotIn("ثبت دارو", medication_card)
+
     def test_dashboard_shows_todays_meals_from_active_plan(self):
         today = timezone.localdate()
         plan = MealPlan.objects.create(

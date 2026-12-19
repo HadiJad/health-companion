@@ -2,8 +2,9 @@
 # =============================================================================
 # Health Companion - start the gunicorn service (no internet required)
 #
-# The biorhythm charts and comparison data are bundled/served locally, so the
-# full app (including /biorhythm/ and /data.json) runs without any CDN.
+# The biorhythm charts and comparison data (including the dashboard biorhythm
+# card layout and labels) are bundled/served locally, so the full app (including
+# /biorhythm/ and /data.json) runs without any CDN.
 # A loopback APP_HOST in .env is normalized to 0.0.0.0 before gunicorn starts.
 #
 # The script verifies that:

@@ -6,8 +6,10 @@
 #   https://github.com/HadiJad/health-companion
 # (branch: main by default), then updates dependencies, applies migrations
 # (including meal-plan and biorhythm comparison tables), refreshes static files
-# (including local biorhythm charts/JS) and restarts the service. It also
-# normalizes a loopback APP_HOST to 0.0.0.0 so the server IP stays reachable.
+# (including local dashboard/biorhythm charts, CSS and JS) and restarts the
+# service. It also normalizes a loopback APP_HOST to 0.0.0.0 so the server IP
+# stays reachable. The update works with the bundled wheels/ assets offline
+# (only fetching code from GitHub needs internet).
 #
 # User data is never deleted or reset:
 #   .env, db.sqlite3, media/, logs/, run/ and .venv/ are preserved.
@@ -51,7 +53,8 @@ Health Companion updater
 Fetches the latest code from GitHub and updates the project in place while
 preserving .env, db.sqlite3, media/, logs/, run/ and .venv/. Applies new
 migrations (meal plans, biorhythm comparison), refreshes collected static files
-(including biorhythm JS/CSS) and leaves saved comparison birth dates intact.
+(including dashboard/biorhythm chart CSS/JS) and leaves saved comparison birth
+dates intact.
 
 Usage:
   bash update.sh [options]
